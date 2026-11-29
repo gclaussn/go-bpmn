@@ -3,10 +3,10 @@ SELECT
 	job_pool.id,
 
 	job_pool.partition,
+	job_pool.job_id,
 
 	job_pool.element_id,
 	job_pool.element_instance_id,
-	job_pool.job_id,
 	job_pool.process_id,
 	job_pool.process_instance_id,
 

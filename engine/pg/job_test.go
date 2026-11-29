@@ -293,11 +293,23 @@ func TestUnlockJobs(t *testing.T) {
 		// simulate completion
 		for i := range jobs {
 			jobs[i].CompletedAt = pgtype.Timestamp{Time: now, Valid: true}
-			jobs[i].State = engine.WorkDue
+			jobs[i].LockedAt = pgtype.Timestamp{Time: now, Valid: true}
+			jobs[i].LockedBy = pgtype.Text{String: testWorkerId, Valid: true}
+			jobs[i].State = engine.WorkDone
 		}
 
 		mustUpdateEntities(t, e, entities)
 
+		pgEngine := e.(*pgEngine)
+
+		if err := pgEngine.execute(func(pgCtx *pgContext) error {
+			_, err := pgCtx.tx.Exec(pgCtx.txCtx, "DELETE FROM job_pool_lock")
+			return err
+		}); err != nil {
+			t.Fatalf("failed to delete task locks: %v", err)
+		}
+
+		// when already completed
 		count = unlock(engine.UnlockJobsCmd{WorkerId: testWorkerId})
 		assert.Equal(0, count)
 	})

@@ -1,9 +1,9 @@
 INSERT INTO job_pool (
 	partition,
+	job_id,
 
 	element_id,
 	element_instance_id,
-	job_id,
 	process_id,
 	process_instance_id,
 
@@ -16,10 +16,10 @@ INSERT INTO job_pool (
 )
 SELECT
 	partition,
+	id AS job_id,
 
 	element_id,
 	element_instance_id,
-	id AS job_id,
 	process_id,
 	process_instance_id,
 

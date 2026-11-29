@@ -84,10 +84,10 @@ INSERT INTO job (
 	if _, err := r.tx.Exec(r.txCtx, `
 INSERT INTO job_pool (
 	partition,
+	job_id,
 
 	element_id,
 	element_instance_id,
-	job_id,
 	process_id,
 	process_instance_id,
 
@@ -99,8 +99,8 @@ INSERT INTO job_pool (
 	type
 ) VALUES (
 	$1,
-
 	$2,
+
 	$3,
 	$4,
 	$5,
@@ -115,10 +115,10 @@ INSERT INTO job_pool (
 )
 `,
 		entity.Partition,
+		entity.Id,
 
 		entity.ElementId,
 		entity.ElementInstanceId,
-		entity.Id,
 		entity.ProcessId,
 		entity.ProcessInstanceId,
 
@@ -138,34 +138,28 @@ INSERT INTO job_pool (
 func (r jobRepository) Select(partition time.Time, id int32) (*internal.JobEntity, error) {
 	row := r.tx.QueryRow(r.txCtx, `
 SELECT
-	job.element_id,
-	job.element_instance_id,
-	job.process_id,
-	job.process_instance_id,
+	element_id,
+	element_instance_id,
+	process_id,
+	process_instance_id,
 
-	job.bpmn_element_id,
-	job.bpmn_element_type,
-	job.completed_at,
-	job.created_at,
-	job.created_by,
-	job.due_at,
-	job.error,
-	CASE WHEN job.completed_at IS NULL THEN job_pool_lock.locked_at ELSE job.locked_at END AS locked_at,
-	CASE WHEN job.completed_at IS NULL THEN job_pool_lock.locked_by ELSE job.locked_by END AS locked_by,
-	job.retry_count,
-	job.state,
-	job.type
+	bpmn_element_id,
+	bpmn_element_type,
+	completed_at,
+	created_at,
+	created_by,
+	due_at,
+	error,
+	locked_at,
+	locked_by,
+	retry_count,
+	state,
+	type
 FROM
 	job
-LEFT JOIN
-	job_pool_lock
-ON
-	job.completed_at IS NULL AND
-	job_pool_lock.partition = job.partition AND
-	job_pool_lock.job_id = job.id
 WHERE
-	job.partition = $1 AND
-	job.id = $2
+	partition = $1 AND
+	id = $2
 `, partition, id)
 
 	var (
@@ -203,6 +197,28 @@ WHERE
 	entity.State = engine.MapWorkState(stateValue)
 	entity.Type = engine.MapJobType(typeValue)
 
+	if entity.CompletedAt.Valid {
+		return &entity, nil
+	}
+
+	lockRow := r.tx.QueryRow(r.txCtx, `
+DELETE FROM
+	job_pool_lock
+WHERE
+	partition = $1 AND
+	job_id = $2
+RETURNING
+	locked_at,
+	locked_by
+`, partition, id)
+
+	if err := lockRow.Scan(
+		&entity.LockedAt,
+		&entity.LockedBy,
+	); err != nil && err != pgx.ErrNoRows {
+		return nil, fmt.Errorf("failed to delete locked job %s/%d from pool lock: %v", partition.Format(time.DateOnly), id, err)
+	}
+
 	return &entity, nil
 }
 
@@ -230,23 +246,6 @@ WHERE
 		entity.State.String(),
 	); err != nil {
 		return fmt.Errorf("failed to update job %+v: %v", entity, err)
-	}
-
-	if !entity.CompletedAt.Valid {
-		return nil
-	}
-
-	if _, err := r.tx.Exec(r.txCtx, `
-DELETE FROM
-	job_pool_lock
-WHERE
-	partition = $1 AND
-	job_id = $2
-`,
-		entity.Partition,
-		entity.Id,
-	); err != nil {
-		return fmt.Errorf("failed to delete locked job %s/%d from pool: %v", entity.Partition.Format(time.DateOnly), entity.Id, err)
 	}
 
 	return nil
@@ -351,10 +350,10 @@ func (r jobRepository) Lock(cmd engine.LockJobsCmd, lockedAt time.Time) ([]inter
 			&poolId,
 
 			&entity.Partition,
+			&entity.Id,
 
 			&entity.ElementId,
 			&entity.ElementInstanceId,
-			&entity.Id,
 			&entity.ProcessId,
 			&entity.ProcessInstanceId,
 
@@ -401,10 +400,10 @@ INSERT INTO job_pool_lock (
 	id,
 
 	partition,
+	job_id,
 
 	element_id,
 	element_instance_id,
-	job_id,
 	process_id,
 	process_instance_id,
 
@@ -420,8 +419,8 @@ INSERT INTO job_pool_lock (
 	$1,
 
 	$2,
-
 	$3,
+
 	$4,
 	$5,
 	$6,
@@ -435,15 +434,15 @@ INSERT INTO job_pool_lock (
 	$13,
 	$14,
 	$15
-) RETURNING id
+)
 `,
 			poolIds[i],
 
 			entity.Partition,
+			entity.Id,
 
 			entity.ElementId,
 			entity.ElementInstanceId,
-			entity.Id,
 			entity.ProcessId,
 			entity.ProcessInstanceId,
 
@@ -495,10 +494,10 @@ func (r jobRepository) Unlock(cmd engine.UnlockJobsCmd) (int, error) {
 
 		if err := rows.Scan(
 			&entity.Partition,
+			&entity.Id,
 
 			&entity.ElementId,
 			&entity.ElementInstanceId,
-			&entity.Id,
 			&entity.ProcessId,
 			&entity.ProcessInstanceId,
 
@@ -529,10 +528,10 @@ func (r jobRepository) Unlock(cmd engine.UnlockJobsCmd) (int, error) {
 		batch.Queue(`
 INSERT INTO job_pool (
 	partition,
+	job_id,
 
 	element_id,
 	element_instance_id,
-	job_id,
 	process_id,
 	process_instance_id,
 
@@ -544,8 +543,8 @@ INSERT INTO job_pool (
 	type
 ) VALUES (
 	$1,
-
 	$2,
+
 	$3,
 	$4,
 	$5,
@@ -560,10 +559,10 @@ INSERT INTO job_pool (
 ) RETURNING id
 `,
 			entity.Partition,
+			entity.Id,
 
 			entity.ElementId,
 			entity.ElementInstanceId,
-			entity.Id,
 			entity.ProcessId,
 			entity.ProcessInstanceId,
 

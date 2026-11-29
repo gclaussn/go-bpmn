@@ -62,6 +62,10 @@ func TestResolveIncident(t *testing.T) {
 
 	mustInsertEntities(t, e, []any{job, task})
 
+	job.CompletedAt = pgtype.Timestamp{Time: date, Valid: true}
+
+	mustUpdateEntities(t, e, []any{job})
+
 	t.Run("resolve job incident", func(t *testing.T) {
 		// given
 		incident := &internal.IncidentEntity{
