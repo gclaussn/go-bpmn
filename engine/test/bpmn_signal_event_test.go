@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/gclaussn/go-bpmn/engine"
+	"github.com/gclaussn/go-bpmn/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -236,7 +237,7 @@ func (x signalEventTest) endDefinition(t *testing.T) {
 }
 
 func (x signalEventTest) start(t *testing.T) {
-	assert := assert.New(t)
+	assert, require := assert.New(t), require.New(t)
 
 	process := mustCreateProcess(t, x.e, "event/signal-start.bpmn", "signalStartTest", engine.CreateProcessCmd{
 		Signals: []engine.SignalDefinition{
@@ -268,6 +269,18 @@ func (x signalEventTest) start(t *testing.T) {
 	piAssert2.IsCompleted()
 
 	assert.NotEqual(piAssert1.ProcessInstance().String(), piAssert2.ProcessInstance().String())
+
+	// assert trigger event task
+	tasks := piAssert1.Tasks()
+	require.Len(tasks, 1)
+
+	assert.Equal(piAssert1.ProcessInstance().Id, tasks[0].ProcessInstanceId)
+	assert.NotEmpty(tasks[0].ElementInstanceId)
+
+	assert.Equal("signalStartEvent", tasks[0].BpmnElementId)
+	assert.Equal(model.ElementSignalStartEvent, tasks[0].BpmnElementType)
+	assert.Equal(engine.WorkDone, tasks[0].State)
+	assert.Equal(engine.TaskTriggerEvent, tasks[0].Type)
 }
 
 func (x signalEventTest) startEventDefinition(t *testing.T) {

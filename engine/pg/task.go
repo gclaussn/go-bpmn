@@ -379,11 +379,14 @@ func (r taskRepository) Update(entity *internal.TaskEntity) error {
 UPDATE
 	task
 SET
-	completed_at = $3,
-	error = $4,
-	locked_at = $5,
-	locked_by = $6,
-	state = $7
+	element_instance_id = $3,
+	process_instance_id = $4,
+
+	completed_at = $5,
+	error = $6,
+	locked_at = $7,
+	locked_by = $8,
+	state = $9
 WHERE
 	partition = $1 AND
 	id = $2
@@ -393,6 +396,9 @@ RETURNING
 `,
 		entity.Partition,
 		entity.Id,
+
+		entity.ElementInstanceId,
+		entity.ProcessInstanceId,
 
 		entity.CompletedAt,
 		entity.Error,

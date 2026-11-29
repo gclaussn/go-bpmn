@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gclaussn/go-bpmn/engine"
+	"github.com/gclaussn/go-bpmn/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -285,6 +286,8 @@ func (x timerEventTest) catchWithTimer(t *testing.T) {
 }
 
 func (x timerEventTest) start(t *testing.T) {
+	assert, require := assert.New(t), require.New(t)
+
 	process := mustCreateProcess(t, x.e, "event/timer-start.bpmn", "timerStartTest", engine.CreateProcessCmd{
 		Timers: []engine.TimerDefinition{
 			{BpmnElementId: "timerStartEvent", Timer: engine.Timer{TimeCycle: "0 * * * *"}},
@@ -298,6 +301,18 @@ func (x timerEventTest) start(t *testing.T) {
 	piAssert2.IsCompleted()
 
 	assert.NotEqual(t, piAssert1.ProcessInstance().String(), piAssert2.ProcessInstance().String())
+
+	// assert trigger event task
+	tasks := piAssert1.Tasks()
+	require.Len(tasks, 1)
+
+	assert.Equal(piAssert1.ProcessInstance().Id, tasks[0].ProcessInstanceId)
+	assert.NotEmpty(tasks[0].ElementInstanceId)
+
+	assert.Equal("timerStartEvent", tasks[0].BpmnElementId)
+	assert.Equal(model.ElementTimerStartEvent, tasks[0].BpmnElementType)
+	assert.Equal(engine.WorkDone, tasks[0].State)
+	assert.Equal(engine.TaskTriggerEvent, tasks[0].Type)
 }
 
 func (x timerEventTest) startDefinition(t *testing.T) {

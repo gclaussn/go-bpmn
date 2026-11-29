@@ -233,7 +233,7 @@ func (ec *executionContext) triggerTimerStartEvent(ctx Context, task *TaskEntity
 		}
 
 		// set ID of inserted process instance for a possible retry
-		task.ProcessInstanceId = pgtype.Int4{Int32: processInstance.Id}
+		task.ProcessInstanceId = pgtype.Int4{Int32: processInstance.Id, Valid: true}
 
 		if err := enqueueProcessInstance(ctx, processInstance); err != nil {
 			return fmt.Errorf("failed to enqueue process instance: %v", err)
@@ -262,6 +262,8 @@ func (ec *executionContext) triggerTimerStartEvent(ctx Context, task *TaskEntity
 			return fmt.Errorf("failed to continue executions %+v: %v", ec.executions, err)
 		}
 	}
+
+	task.ElementInstanceId = pgtype.Int4{Int32: execution.Id, Valid: true}
 
 	event := EventEntity{
 		Partition: execution.Partition,

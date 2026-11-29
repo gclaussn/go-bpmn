@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gclaussn/go-bpmn/engine"
+	"github.com/gclaussn/go-bpmn/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -487,7 +488,7 @@ func (x messageEventTest) end(t *testing.T) {
 }
 
 func (x messageEventTest) start(t *testing.T) {
-	assert := assert.New(t)
+	assert, require := assert.New(t), require.New(t)
 
 	process := mustCreateProcess(t, x.e, "event/message-start.bpmn", "messageStartTest", engine.CreateProcessCmd{
 		Messages: []engine.MessageDefinition{
@@ -530,6 +531,18 @@ func (x messageEventTest) start(t *testing.T) {
 	assert.True(messages[0].IsCorrelated)
 	assert.NotZero(messages[1].ExpiresAt)
 	assert.True(messages[1].IsCorrelated)
+
+	// assert trigger event task
+	tasks := piAssert1.Tasks()
+	require.Len(tasks, 1)
+
+	assert.Equal(piAssert1.ProcessInstance().Id, tasks[0].ProcessInstanceId)
+	assert.NotEmpty(tasks[0].ElementInstanceId)
+
+	assert.Equal("messageStartEvent", tasks[0].BpmnElementId)
+	assert.Equal(model.ElementMessageStartEvent, tasks[0].BpmnElementType)
+	assert.Equal(engine.WorkDone, tasks[0].State)
+	assert.Equal(engine.TaskTriggerEvent, tasks[0].Type)
 }
 
 func (x messageEventTest) startSingleton(t *testing.T) {
