@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gclaussn/go-bpmn/engine"
+	"github.com/gclaussn/go-bpmn/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -836,13 +837,14 @@ func TestCreateProcessWithTimer(t *testing.T) {
 					ProcessId:         process1.Id,
 					ProcessInstanceId: int32(0),
 
-					BpmnElementId:  "timerStartEvent",
-					CreatedAt:      tasks[0].CreatedAt,
-					CreatedBy:      testWorkerId,
-					DueAt:          tasks[0].DueAt,
-					SerializedTask: tasks[0].SerializedTask,
-					State:          engine.WorkCreated,
-					Type:           engine.TaskTriggerEvent,
+					BpmnElementId:   "timerStartEvent",
+					BpmnElementType: model.ElementTimerStartEvent,
+					CreatedAt:       tasks[0].CreatedAt,
+					CreatedBy:       testWorkerId,
+					DueAt:           tasks[0].DueAt,
+					SerializedTask:  tasks[0].SerializedTask,
+					State:           engine.WorkCreated,
+					Type:            engine.TaskTriggerEvent,
 				}, tasks[0])
 
 				// given

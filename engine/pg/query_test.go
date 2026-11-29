@@ -24,8 +24,13 @@ func TestQuery(t *testing.T) {
 
 	// delete management tasks, so that task related tests are not affected
 	if err := pgEngine.execute(func(pgCtx *pgContext) error {
-		_, err := pgCtx.tx.Exec(pgCtx.txCtx, "DELETE FROM task")
-		return err
+		if _, err := pgCtx.tx.Exec(pgCtx.txCtx, "DELETE FROM task"); err != nil {
+			return err
+		}
+		if _, err := pgCtx.tx.Exec(pgCtx.txCtx, "DELETE FROM task_queue"); err != nil {
+			return err
+		}
+		return nil
 	}); err != nil {
 		t.Fatalf("failed to delete tasks: %v", err)
 	}

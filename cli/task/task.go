@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	allColumns            = "partition,id,elementId,elementInstanceId,processId,processInstanceId,bpmnElementId,completedAt,createdAt,createdBy,dueAt,hasError,error,lockedAt,lockedBy,retryCount,serializedTask,state,type"
+	allColumns            = "partition,id,elementId,elementInstanceId,processId,processInstanceId,bpmnElementId,bpmnElementType,completedAt,createdAt,createdBy,dueAt,hasError,error,lockedAt,lockedBy,retryCount,serializedTask,state,type"
 	defaultColumns        = "partition,id,processId,processInstanceId,createdAt,lockedAt,completedAt,type"
 	defaultExecuteColumns = "partition,id,processId,processInstanceId,elementInstanceId,type,hasError"
 )
@@ -210,6 +210,7 @@ func addRows(table *common.Table, tasks []engine.Task) {
 			common.FormatId(task.ProcessInstanceId),
 
 			task.BpmnElementId,
+			task.BpmnElementType.String(),
 			common.FormatTime(task.CompletedAt),
 			common.FormatTime(task.CreatedAt),
 			task.CreatedBy,

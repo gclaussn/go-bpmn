@@ -95,19 +95,8 @@ func (t TriggerEventTask) Execute(ctx Context, task *TaskEntity) error {
 		return err
 	}
 
-	node, err := process.graph.node(task.BpmnElementId.String)
-	if err != nil {
-		return engine.Error{
-			Type:   engine.ErrorBug,
-			Title:  "failed to find BPMN element",
-			Detail: err.Error(),
-		}
-	}
-
-	bpmnElement := node.bpmnElement
-
 	var ec *executionContext
-	switch bpmnElement.Type {
+	switch task.BpmnElementType {
 	case
 		model.ElementMessageStartEvent,
 		model.ElementSignalStartEvent,
@@ -176,16 +165,25 @@ func (t TriggerEventTask) Execute(ctx Context, task *TaskEntity) error {
 	}
 
 	var interrupting bool
-	switch bpmnElement.Type {
+	switch task.BpmnElementType {
 	case
 		model.ElementEscalationBoundaryEvent,
 		model.ElementMessageBoundaryEvent,
 		model.ElementSignalBoundaryEvent,
 		model.ElementTimerBoundaryEvent:
-		interrupting = bpmnElement.Model.(model.BoundaryEvent).CancelActivity
+		node, err := process.graph.node(task.BpmnElementId.String)
+		if err != nil {
+			return engine.Error{
+				Type:   engine.ErrorBug,
+				Title:  "failed to find BPMN element",
+				Detail: err.Error(),
+			}
+		}
+
+		interrupting = node.bpmnElement.Model.(model.BoundaryEvent).CancelActivity
 	}
 
-	switch bpmnElement.Type {
+	switch task.BpmnElementType {
 	case model.ElementErrorBoundaryEvent:
 		return ec.triggerErrorBoundaryEvent(ctx, t.ErrorCode)
 	case model.ElementErrorEndEvent:
@@ -200,7 +198,7 @@ func (t TriggerEventTask) Execute(ctx Context, task *TaskEntity) error {
 		return ec.triggerMessageCatchEvent(ctx, t.MessageId)
 	case model.ElementMessageStartEvent:
 		expireMessage := !t.Timer.IsZero()
-		return ec.triggerMessageStartEvent(ctx, task, bpmnElement, t.MessageId, expireMessage)
+		return ec.triggerMessageStartEvent(ctx, task, t.MessageId, expireMessage)
 	case model.ElementSignalBoundaryEvent:
 		return ec.triggerSignalBoundaryEvent(ctx, t.SignalId, interrupting)
 	case model.ElementSignalCatchEvent:
@@ -208,7 +206,7 @@ func (t TriggerEventTask) Execute(ctx Context, task *TaskEntity) error {
 	case model.ElementSignalEndEvent, model.ElementSignalThrowEvent:
 		return ec.triggerSignalThrowEvent(ctx)
 	case model.ElementSignalStartEvent:
-		return ec.triggerSignalStartEvent(ctx, task, bpmnElement, t.SignalId)
+		return ec.triggerSignalStartEvent(ctx, task, t.SignalId)
 	case model.ElementTimerBoundaryEvent:
 		return ec.triggerTimerBoundaryEvent(ctx, t.Timer, interrupting)
 	case model.ElementTimerCatchEvent:
@@ -219,7 +217,7 @@ func (t TriggerEventTask) Execute(ctx Context, task *TaskEntity) error {
 		return engine.Error{
 			Type:   engine.ErrorBug,
 			Title:  "failed to trigger event",
-			Detail: fmt.Sprintf("BPMN element type %s is not supported", bpmnElement.Type),
+			Detail: fmt.Sprintf("BPMN element type %s is not supported", task.BpmnElementType),
 		}
 	}
 }
