@@ -145,7 +145,8 @@ type Options struct {
 	TaskExecutorLimit      int           // Maximum number of due tasks to lock and execute at once.
 	TaskRetryLimit         int           // Maximum number of task retries.
 
-	OnTaskExecutionFailure func(Task, error) // Called when the engine failed to execute a locked task.
+	OnTaskExecutionFailure func(Task, error) // Called when an engine failed to execute a locked task.
+	OnTaskLockFailure      func(error)       // Called when an engine failed to lock tasks.
 }
 
 func (o Options) Validate() error {

@@ -62,14 +62,13 @@ func New(databaseUrl string, customizers ...func(*Options)) (engine.Engine, erro
 	acquireCtx, acquireCancel := context.WithCancel(context.Background())
 
 	pgEngine := pgEngine{
+		options: options,
+
 		acquireCtx:    acquireCtx,
 		acquireCancel: acquireCancel,
 
 		pgCtxPool: pgCtxPool,
 		pgPool:    pgPool,
-		txTimeout: options.TransactionTimeout,
-
-		defaultQueryLimit: options.DefaultQueryLimit,
 	}
 
 	if err := pgEngine.migrateAndPrepareDatabase(); err != nil {
@@ -79,12 +78,14 @@ func New(databaseUrl string, customizers ...func(*Options)) (engine.Engine, erro
 
 	if options.TaskExecutorEnabled {
 		pgEngine.taskExecutor = internal.NewTaskExecutor(
-			&pgEngine,
 			options.TaskExecutorInterval,
 			options.TaskExecutorLimit,
 		)
 
-		pgEngine.taskExecutor.Execute()
+		pgEngine.taskExecutor.Execute(
+			pgEngine.lockTasks,
+			pgEngine.executeTask,
+		)
 	}
 
 	return &pgEngine, nil
@@ -124,15 +125,14 @@ func (o Options) Validate() error {
 }
 
 type pgEngine struct {
+	options Options
+
 	acquireCtx    context.Context    // used to prevent the acquiring of a context, when the engine is shut down
 	acquireCancel context.CancelFunc // invoked when a shutdown is initiated
 	shutdownOnce  sync.Once          // used to prevent more than one shutdown
 
 	pgCtxPool chan *pgContext
 	pgPool    *pgxpool.Pool
-	txTimeout time.Duration
-
-	defaultQueryLimit int
 
 	taskExecutor *internal.TaskExecutor
 
@@ -154,6 +154,46 @@ func (e *pgEngine) migrateAndPrepareDatabase() error {
 	})
 }
 
+func (e *pgEngine) lockTasks(ctx context.Context, cmd engine.ExecuteTasksCmd) ([]*internal.TaskEntity, error) {
+	pgCtx, cancel, err := e.acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	defer cancel()
+
+	lockedTasks, err := pgCtx.Tasks().Lock(cmd, pgCtx.Time())
+	if err := e.release(pgCtx, err); err != nil {
+		if onFailure := pgCtx.options.OnTaskLockFailure; onFailure != nil {
+			onFailure(err)
+		}
+		return nil, err
+	}
+
+	return lockedTasks, nil
+}
+
+func (e *pgEngine) executeTask(ctx context.Context, lockedTask *internal.TaskEntity) (engine.Task, error) {
+	pgCtx, cancel, err := e.acquire(ctx)
+	if err != nil {
+		return engine.Task{}, err
+	}
+
+	defer cancel()
+
+	err = internal.ExecuteTask(pgCtx, lockedTask)
+
+	task := lockedTask.Task()
+	if err := e.release(pgCtx, err); err != nil {
+		if onFailure := pgCtx.options.OnTaskExecutionFailure; onFailure != nil {
+			onFailure(task, err)
+		}
+		return task, err
+	}
+
+	return task, nil
+}
+
 // execute acquires a pgContext, executes the given function and releases the pgContext.
 func (e *pgEngine) execute(fn func(*pgContext) error) error {
 	pgCtx, cancel, err := e.acquire(context.Background())
@@ -168,7 +208,7 @@ func (e *pgEngine) execute(fn func(*pgContext) error) error {
 }
 
 func (e *pgEngine) acquire(ctx context.Context) (*pgContext, context.CancelFunc, error) {
-	ctx, cancel := context.WithTimeout(ctx, e.txTimeout)
+	ctx, cancel := context.WithTimeout(ctx, e.options.TransactionTimeout)
 
 	now := time.Now()
 
@@ -246,47 +286,26 @@ func (e *pgEngine) CreateQuery() engine.Query {
 	return &query{
 		e: e,
 
-		defaultQueryLimit: e.defaultQueryLimit,
-		options:           engine.QueryOptions{Limit: e.defaultQueryLimit},
+		defaultQueryLimit: e.options.DefaultQueryLimit,
+		options:           engine.QueryOptions{Limit: e.options.DefaultQueryLimit},
 	}
 }
 
 func (e *pgEngine) ExecuteTasks(ctx context.Context, cmd engine.ExecuteTasksCmd) ([]engine.Task, []engine.Task, error) {
-	pgCtx, cancel, err := e.acquire(ctx)
+	lockedTasks, err := e.lockTasks(ctx, cmd)
 	if err != nil {
 		return nil, nil, err
 	}
-
-	lockedTasks, err := pgCtx.Tasks().Lock(cmd, pgCtx.Time())
-	if err := e.release(pgCtx, err); err != nil {
-		cancel()
-		return nil, nil, err
-	}
-
-	cancel()
 
 	completedTasks := make([]engine.Task, 0, len(lockedTasks))
 	failedTasks := make([]engine.Task, 0)
 
 	var errs []error
 	for _, lockedTask := range lockedTasks {
-		pgCtx, cancel, err := e.acquire(ctx)
+		task, err := e.executeTask(ctx, lockedTask)
 		if err != nil {
-			return nil, nil, err
-		}
-
-		defer cancel()
-
-		err = internal.ExecuteTask(pgCtx, lockedTask)
-
-		task := lockedTask.Task()
-		if err := e.release(pgCtx, err); err != nil {
-			errs = append(errs, fmt.Errorf("failed to execute task %s: %v", task, err))
-			if onFailure := pgCtx.options.OnTaskExecutionFailure; onFailure != nil {
-				onFailure(task, err)
-			}
-
 			failedTasks = append(failedTasks, task)
+			errs = append(errs, fmt.Errorf("failed to execute task %s: %v", task, err))
 		} else {
 			completedTasks = append(completedTasks, task)
 		}
@@ -483,7 +502,10 @@ func (e *pgEngine) UpdateUserTask(ctx context.Context, cmd engine.UpdateUserTask
 func (e *pgEngine) Shutdown() {
 	e.shutdownOnce.Do(func() {
 		if e.taskExecutor != nil {
-			e.taskExecutor.Stop()
+			unlockTasks := e.taskExecutor.Stop()
+			if unlockTasks {
+				_, _ = e.UnlockTasks(context.Background(), engine.UnlockTasksCmd{EngineId: e.options.EngineId})
+			}
 		}
 
 		e.acquireCancel()

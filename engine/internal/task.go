@@ -10,16 +10,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func NewTaskExecutor(e engine.Engine, interval time.Duration, taskLimit int) *TaskExecutor {
+func NewTaskExecutor(interval time.Duration, taskLimit int) *TaskExecutor {
 	tickerCtx, tickerCancel := context.WithCancel(context.Background())
 
 	return &TaskExecutor{
-		engine:    e,
 		taskLimit: taskLimit,
 
 		tickerCtx:    tickerCtx,
 		tickerCancel: tickerCancel,
 		ticker:       time.NewTicker(interval),
+
+		locked: make(chan uint64),
 	}
 }
 
@@ -84,30 +85,65 @@ func (e TaskEntity) Task() engine.Task {
 }
 
 type TaskExecutor struct {
-	engine    engine.Engine
 	taskLimit int
 
 	tickerCtx    context.Context
 	tickerCancel context.CancelFunc
 	ticker       *time.Ticker
+
+	locked chan uint64 // used to communicate the number of locked tasks between goroutine and Stop
 }
 
-func (e *TaskExecutor) Execute() {
+// Execute starts the task execution.
+//
+// Execute must be called exactly once.
+func (e *TaskExecutor) Execute(
+	lockTasks func(context.Context, engine.ExecuteTasksCmd) ([]*TaskEntity, error),
+	executeTask func(context.Context, *TaskEntity) (engine.Task, error),
+) {
 	go func() {
+		cmd := engine.ExecuteTasksCmd{Limit: e.taskLimit}
+
+		var (
+			lockedTasks []*TaskEntity
+			failed      uint64
+		)
 		for {
 			select {
 			case <-e.ticker.C:
-				_, _, _ = e.engine.ExecuteTasks(context.Background(), engine.ExecuteTasksCmd{Limit: e.taskLimit})
+				lockedTasks, _ = lockTasks(e.tickerCtx, cmd)
 			case <-e.tickerCtx.Done():
+				e.locked <- failed
 				return
+			}
+
+			for i, lockedTask := range lockedTasks {
+				select {
+				case <-e.tickerCtx.Done():
+					e.locked <- uint64(len(lockedTasks)-i) + failed
+					return
+				default:
+					_, err := executeTask(e.tickerCtx, lockedTask)
+					if err != nil {
+						failed++
+					}
+				}
 			}
 		}
 	}()
 }
 
-func (e *TaskExecutor) Stop() {
+// Stop ends the task execution and determines if tasks must be unlocked.
+// An unlock must be performed, if at least one task failed, or was not executed due to stopping.
+//
+// Stop must be called exactly once.
+func (e *TaskExecutor) Stop() bool {
 	e.ticker.Stop()
 	e.tickerCancel()
+
+	locked := <-e.locked
+	close(e.locked)
+	return locked != 0
 }
 
 type TaskRepository interface {

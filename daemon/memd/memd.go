@@ -101,6 +101,9 @@ func (d *Daemon) NewEngine() (engine.Engine, error) {
 		o.OnTaskExecutionFailure = func(task engine.Task, err error) {
 			log.Printf("failed to execute task %s: %v", task, err)
 		}
+		o.OnTaskLockFailure = func(err error) {
+			log.Printf("failed to lock tasks: %v", err)
+		}
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create mem engine: %v", err)

@@ -24,19 +24,21 @@ func New(customizers ...func(*Options)) (engine.Engine, error) {
 	ctx := newMemContext(options)
 
 	memEngine := memEngine{
-		ctx: ctx,
+		options: options,
 
-		defaultQueryLimit: options.DefaultQueryLimit,
+		ctx: ctx,
 	}
 
 	if options.TaskExecutorEnabled {
 		memEngine.taskExecutor = internal.NewTaskExecutor(
-			&memEngine,
 			options.TaskExecutorInterval,
 			options.TaskExecutorLimit,
 		)
 
-		memEngine.taskExecutor.Execute()
+		memEngine.taskExecutor.Execute(
+			memEngine.lockTasks,
+			memEngine.executeTask,
+		)
 	}
 
 	return &memEngine, nil
@@ -66,11 +68,13 @@ func (o Options) Validate() error {
 }
 
 type memEngine struct {
+	options Options
+
+	shutdownOnce sync.Once // used to prevent more than one shutdown
+
 	ctxMutex   sync.RWMutex
 	ctx        *memContext
 	isReadLock bool
-
-	defaultQueryLimit int
 
 	offset       time.Duration
 	taskExecutor *internal.TaskExecutor
@@ -95,16 +99,13 @@ func (e *memEngine) CreateQuery() engine.Query {
 	return &query{
 		e: e,
 
-		defaultQueryLimit: e.defaultQueryLimit,
-		options:           engine.QueryOptions{Limit: e.defaultQueryLimit},
+		defaultQueryLimit: e.options.DefaultQueryLimit,
+		options:           engine.QueryOptions{Limit: e.options.DefaultQueryLimit},
 	}
 }
 
-func (e *memEngine) ExecuteTasks(_ context.Context, cmd engine.ExecuteTasksCmd) ([]engine.Task, []engine.Task, error) {
-	defer e.unlock()
-	ctx := e.wlock()
-
-	lockedTasks, err := ctx.Tasks().Lock(cmd, ctx.Time())
+func (e *memEngine) ExecuteTasks(ctx context.Context, cmd engine.ExecuteTasksCmd) ([]engine.Task, []engine.Task, error) {
+	lockedTasks, err := e.lockTasks(ctx, cmd)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -114,16 +115,10 @@ func (e *memEngine) ExecuteTasks(_ context.Context, cmd engine.ExecuteTasksCmd) 
 
 	var errs []error
 	for _, lockedTask := range lockedTasks {
-		err := internal.ExecuteTask(ctx, lockedTask)
-
-		task := lockedTask.Task()
+		task, err := e.executeTask(ctx, lockedTask)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("failed to execute task %s: %v", task, err))
-			if onFailure := ctx.options.OnTaskExecutionFailure; onFailure != nil {
-				onFailure(task, err)
-			}
-
 			failedTasks = append(failedTasks, task)
+			errs = append(errs, fmt.Errorf("failed to execute task %s: %v", task, err))
 		} else {
 			completedTasks = append(completedTasks, task)
 		}
@@ -216,11 +211,48 @@ func (e *memEngine) UpdateUserTask(_ context.Context, cmd engine.UpdateUserTaskC
 }
 
 func (e *memEngine) Shutdown() {
-	if e.taskExecutor != nil {
-		e.taskExecutor.Stop()
+	e.shutdownOnce.Do(func() {
+		if e.taskExecutor != nil {
+			unlockTasks := e.taskExecutor.Stop()
+			if unlockTasks {
+				_, _ = e.UnlockTasks(context.Background(), engine.UnlockTasksCmd{EngineId: e.options.EngineId})
+			}
+		}
+
+		e.ctx.clear()
+	})
+}
+
+func (e *memEngine) lockTasks(_ context.Context, cmd engine.ExecuteTasksCmd) ([]*internal.TaskEntity, error) {
+	defer e.unlock()
+	memCtx := e.wlock()
+
+	lockedTasks, err := memCtx.Tasks().Lock(cmd, memCtx.Time())
+	if err != nil {
+		if onFailure := memCtx.options.OnTaskLockFailure; onFailure != nil {
+			onFailure(err)
+		}
+		return nil, err
 	}
 
-	e.ctx.clear()
+	return lockedTasks, nil
+}
+
+func (e *memEngine) executeTask(_ context.Context, lockedTask *internal.TaskEntity) (engine.Task, error) {
+	defer e.unlock()
+	memCtx := e.wlock()
+
+	err := internal.ExecuteTask(memCtx, lockedTask)
+
+	task := lockedTask.Task()
+	if err != nil {
+		if onFailure := memCtx.options.OnTaskExecutionFailure; onFailure != nil {
+			onFailure(task, err)
+		}
+		return task, err
+	}
+
+	return task, nil
 }
 
 func (e *memEngine) rlock() *memContext {
