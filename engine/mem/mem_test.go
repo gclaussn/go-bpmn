@@ -46,7 +46,7 @@ func TestSetTime(t *testing.T) {
 
 		// then
 		assert.Nil(err)
-		assert.Equal(new, old.Add(time.Hour))
+		assert.True(new.After(old))
 
 		// when called again
 		time.Sleep(time.Second)

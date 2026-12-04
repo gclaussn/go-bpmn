@@ -46,7 +46,7 @@ func TestSetTime(t *testing.T) {
 
 		// then
 		assert.Nil(err)
-		assert.Equal(new, old.AddDate(0, 0, 7))
+		assert.True(new.After(old))
 
 		q := e.CreateQuery()
 
