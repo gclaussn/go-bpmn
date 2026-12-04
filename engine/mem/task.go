@@ -185,7 +185,7 @@ func (r *taskRepository) Lock(cmd engine.ExecuteTasksCmd, lockedAt time.Time) ([
 	return results, nil
 }
 
-func (r *taskRepository) Unlock(cmd engine.UnlockTasksCmd) (int, error) {
+func (r *taskRepository) Unlock(cmd engine.UnlockTasksCmd, _ time.Time) (int, error) {
 	count := 0
 
 	var partitionKey string

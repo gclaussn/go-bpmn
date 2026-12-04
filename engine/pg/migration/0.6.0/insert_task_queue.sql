@@ -10,6 +10,8 @@ INSERT INTO task_queue (
 	bpmn_element_id,
 	bpmn_element_type,
 	due_at,
+	queued_at,
+	queued_by,
 	retry_count,
 	serialized_task,
 	type
@@ -26,6 +28,8 @@ SELECT
 	bpmn_element_id,
 	bpmn_element_type,
 	due_at,
+	created_at AS queued_at,
+	created_by AS queued_by,
 	retry_count,
 	serialized_task,
 	type

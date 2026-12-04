@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS task_queue (
 	bpmn_element_id VARCHAR,
 	bpmn_element_type VARCHAR,
 	due_at TIMESTAMP(3) NOT NULL,
+	queued_at TIMESTAMP(3) NOT NULL,
+	queued_by VARCHAR NOT NULL,
 	retry_count INTEGER NOT NULL,
 	serialized_task VARCHAR,
 	type VARCHAR NOT NULL

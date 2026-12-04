@@ -259,6 +259,8 @@ type UnlockTasksCmd struct {
 
 	// Condition that restricts the tasks, to be locked by a specific engine.
 	EngineId string `json:"engineId" validate:"required"`
+	// ID of the worker that unlocked the tasks.
+	WorkerId string `json:"workerId" validate:"required"`
 }
 
 // UpdateUserTaskCmd specifies how to update a user task.

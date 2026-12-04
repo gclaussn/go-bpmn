@@ -504,7 +504,10 @@ func (e *pgEngine) Shutdown() {
 		if e.taskExecutor != nil {
 			unlockTasks := e.taskExecutor.Stop()
 			if unlockTasks {
-				_, _ = e.UnlockTasks(context.Background(), engine.UnlockTasksCmd{EngineId: e.options.EngineId})
+				_, _ = e.UnlockTasks(context.Background(), engine.UnlockTasksCmd{
+					EngineId: e.options.EngineId,
+					WorkerId: e.options.EngineId,
+				})
 			}
 		}
 

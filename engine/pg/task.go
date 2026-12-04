@@ -109,6 +109,8 @@ INSERT INTO task_queue (
 	bpmn_element_id,
 	bpmn_element_type,
 	due_at,
+	queued_at,
+	queued_by,
 	retry_count,
 	serialized_task,
 	type
@@ -126,7 +128,9 @@ INSERT INTO task_queue (
 	$9,
 	$10,
 	$11,
-	$12
+	$12,
+	$13,
+	$14
 )
 `,
 		entity.Partition,
@@ -140,6 +144,8 @@ INSERT INTO task_queue (
 		entity.BpmnElementId,
 		pgtype.Text{String: entity.BpmnElementType.String(), Valid: entity.BpmnElementType != 0},
 		entity.DueAt,
+		entity.CreatedAt,
+		entity.CreatedBy,
 		entity.RetryCount,
 		entity.SerializedTask,
 		entity.Type.String(),
@@ -258,6 +264,8 @@ INSERT INTO task_queue (
 	bpmn_element_id,
 	bpmn_element_type,
 	due_at,
+	queued_at,
+	queued_by,
 	retry_count,
 	serialized_task,
 	type
@@ -275,7 +283,9 @@ INSERT INTO task_queue (
 	$9,
 	$10,
 	$11,
-	$12
+	$12,
+	$13,
+	$14
 )
 `,
 			entity.Partition,
@@ -289,6 +299,8 @@ INSERT INTO task_queue (
 			entity.BpmnElementId,
 			pgtype.Text{String: entity.BpmnElementType.String(), Valid: entity.BpmnElementType != 0},
 			entity.DueAt,
+			entity.CreatedAt,
+			entity.CreatedBy,
 			entity.RetryCount,
 			entity.SerializedTask,
 			entity.Type.String(),
@@ -704,7 +716,7 @@ INSERT INTO task_queue_lock (
 	return entities, nil
 }
 
-func (r taskRepository) Unlock(cmd engine.UnlockTasksCmd) (int, error) {
+func (r taskRepository) Unlock(cmd engine.UnlockTasksCmd, unlockedAt time.Time) (int, error) {
 	// delete from queue lock
 	var sql bytes.Buffer
 	if err := sqlTaskUnlock.Execute(&sql, cmd); err != nil {
@@ -773,6 +785,8 @@ INSERT INTO task_queue (
 	bpmn_element_id,
 	bpmn_element_type,
 	due_at,
+	queued_at,
+	queued_by,
 	retry_count,
 	serialized_task,
 	type
@@ -790,7 +804,9 @@ INSERT INTO task_queue (
 	$9,
 	$10,
 	$11,
-	$12
+	$12,
+	$13,
+	$14
 )
 `,
 			entity.Partition,
@@ -804,6 +820,8 @@ INSERT INTO task_queue (
 			entity.BpmnElementId,
 			pgtype.Text{String: entity.BpmnElementType.String(), Valid: entity.BpmnElementType != 0},
 			entity.DueAt,
+			unlockedAt,
+			cmd.WorkerId,
 			entity.RetryCount,
 			entity.SerializedTask,
 			entity.Type.String(),

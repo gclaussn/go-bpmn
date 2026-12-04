@@ -155,7 +155,7 @@ type TaskRepository interface {
 	Query(engine.TaskCriteria, engine.QueryOptions, time.Time) ([]engine.Task, error)
 
 	Lock(cmd engine.ExecuteTasksCmd, lockedAt time.Time) ([]*TaskEntity, error)
-	Unlock(engine.UnlockTasksCmd) (int, error)
+	Unlock(cmd engine.UnlockTasksCmd, unlockedAt time.Time) (int, error)
 }
 
 // ExecuteTask executes the instance of a task.
@@ -246,5 +246,5 @@ func ExecuteTask(ctx Context, task *TaskEntity) error {
 }
 
 func UnlockTasks(ctx Context, cmd engine.UnlockTasksCmd) (int, error) {
-	return ctx.Tasks().Unlock(cmd)
+	return ctx.Tasks().Unlock(cmd, ctx.Time())
 }

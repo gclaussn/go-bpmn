@@ -128,6 +128,7 @@ func TestLockTasks(t *testing.T) {
 	unlock := func() {
 		_, err := e.UnlockTasks(context.Background(), engine.UnlockTasksCmd{
 			EngineId: engine.DefaultEngineId,
+			WorkerId: testWorkerId,
 		})
 		if err != nil {
 			t.Fatalf("failed to unlock tasks: %v", err)
@@ -295,6 +296,8 @@ func TestUnlockTasks(t *testing.T) {
 	}
 
 	unlock := func(cmd engine.UnlockTasksCmd) int {
+		cmd.WorkerId = testWorkerId
+
 		count, err := e.UnlockTasks(context.Background(), cmd)
 		if err != nil {
 			t.Fatalf("failed to unlock tasks: %v", err)
