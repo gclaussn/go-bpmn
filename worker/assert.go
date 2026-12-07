@@ -284,7 +284,7 @@ func (a ElementInstanceAssert) GetVariable(name string, value any) {
 		a.Fatalf("failed to get element variable %s: %v", name, err)
 	}
 	if len(variables) == 0 {
-		a.Fatalf("expected element instance %s to have variable %s", a, name)
+		a.Fatalf("expected element instance to have variable %s", name)
 	}
 
 	data := variables[0].Data

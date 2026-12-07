@@ -1,11 +1,12 @@
 package engine
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"fmt"
 	"runtime/debug"
 	"slices"
-	"sort"
 	"strings"
 	"testing"
 
@@ -389,7 +390,12 @@ func (a ProcessInstanceAssert) ExecuteTasks() []Task {
 }
 
 func (a ProcessInstanceAssert) Fatalf(format string, args ...any) {
-	fatalf(a.t, format, args...)
+	data := map[string]string{
+		"BpmnProcessId":   a.bpmnProcessId,
+		"ProcessInstance": fmt.Sprintf("%s/%d", a.partition, a.id),
+	}
+
+	fatalf(a.t, data, format, args...)
 }
 
 // HasNoVariable asserts that no process variable with name exists.
@@ -405,7 +411,7 @@ func (a ProcessInstanceAssert) HasNoVariable(name string) {
 
 	for _, variable := range variables {
 		if variable.Name == name {
-			a.Fatalf("expected process instance %s to have no variable %s", a, name)
+			a.Fatalf("expected process instance to have no variable %s", name)
 		}
 	}
 }
@@ -414,7 +420,7 @@ func (a ProcessInstanceAssert) HasNoVariable(name string) {
 func (a ProcessInstanceAssert) HasState(state InstanceState) {
 	processInstance := a.ProcessInstance()
 	if processInstance.State != state {
-		a.Fatalf("expected process instance %s to be %s, but is %s", a, state, processInstance.State)
+		a.Fatalf("expected process instance to be %s, but is %s", state, processInstance.State)
 	}
 }
 
@@ -435,7 +441,7 @@ func (a ProcessInstanceAssert) HasVariable(name string) {
 		}
 	}
 
-	a.Fatalf("expected process instance %s to have variable %s", a, name)
+	a.Fatalf("expected process instance to have variable %s", name)
 }
 
 // IsCompleted asserts that a process instance is in state [InstanceCompleted].
@@ -478,7 +484,7 @@ func (a ProcessInstanceAssert) Jobs(criteria ...JobCriteria) []Job {
 // Fails if no parent process instance exists.
 func (a ProcessInstanceAssert) Parent() ProcessInstanceAssert {
 	if a.parentId == 0 {
-		a.Fatalf("expected process instance %s to have a parent", a)
+		a.Fatalf("expected process instance to have a parent")
 	}
 
 	processInstances, err := a.e.CreateQuery().QueryProcessInstances(context.Background(), ProcessInstanceCriteria{
@@ -894,13 +900,19 @@ func (a ElementInstanceAssert) ExecuteTask() Task {
 }
 
 func (a ElementInstanceAssert) Fatalf(format string, args ...any) {
-	fatalf(a.t, format, args...)
+	data := map[string]string{
+		"BpmnElementId":   a.bpmnElementId,
+		"ElementInstance": fmt.Sprintf("%s/%d", a.partition, a.id),
+		"ProcessInstance": fmt.Sprintf("%s/%d", a.partition, a.processInstanceId),
+	}
+
+	fatalf(a.t, data, format, args...)
 }
 
 // HasJob asserts that an element instance has an active (not completed) job of a certain type.
 func (a ElementInstanceAssert) HasJob(jobType JobType) {
 	if job := a.Job(); job.Type != jobType {
-		a.Fatalf("expected element instance %s to have an active job of type %s, but was %s", a, jobType, job.Type)
+		a.Fatalf("expected element instance to have an active job of type %s, but was %s", jobType, job.Type)
 	}
 }
 
@@ -918,7 +930,7 @@ func (a ElementInstanceAssert) HasNoVariable(name string) {
 		a.Fatalf("failed to get element variable %s: %v", name, err)
 	}
 	if len(variables) != 0 {
-		a.Fatalf("expected element instance %s to have no variable %s", a, name)
+		a.Fatalf("expected element instance to have no variable %s", name)
 	}
 }
 
@@ -960,21 +972,21 @@ func (a ElementInstanceAssert) HasPassed(bpmnElementId string) {
 		passed[i] = elementInstance.BpmnElementId
 	}
 
-	a.Fatalf("expected scope %s to have passed %s\npassed elements: %s", a, bpmnElementId, strings.Join(passed, ", "))
+	a.Fatalf("expected scope to have passed %s\npassed elements: %s", bpmnElementId, strings.Join(passed, ", "))
 }
 
 // HasState asserts that an element instance is in state.
 func (a ElementInstanceAssert) HasState(state InstanceState) {
 	elementInstance := a.ElementInstance()
 	if elementInstance.State != state {
-		a.Fatalf("expected element instance %s to be %s, but is %s", a, state, elementInstance.State)
+		a.Fatalf("expected element instance to be %s, but is %s", state, elementInstance.State)
 	}
 }
 
 // HasTask asserts that an element instance has an active (not completed) task of a certain type.
 func (a ElementInstanceAssert) HasTask(taskType TaskType) {
 	if task := a.Task(); task.Type != taskType {
-		a.Fatalf("expected element instance %s to have an active task of type %s, but was %s", a, taskType, task.Type)
+		a.Fatalf("expected element instance to have an active task of type %s, but was %s", taskType, task.Type)
 	}
 }
 
@@ -990,7 +1002,7 @@ func (a ElementInstanceAssert) HasVariable(name string) {
 		a.Fatalf("failed to get element variable %s: %v", name, err)
 	}
 	if len(variables) == 0 {
-		a.Fatalf("expected element instance %s to have variable %s", a, name)
+		a.Fatalf("expected element instance to have variable %s", name)
 	}
 }
 
@@ -1030,7 +1042,7 @@ func (a ElementInstanceAssert) IsNotWaitingAt(bpmnElementId string) {
 	}
 
 	if len(elementInstances) != 0 {
-		a.Fatalf("expected scope %s not to be waiting at %s\nactive elements: %s", a, bpmnElementId, strings.Join(active, ", "))
+		a.Fatalf("expected scope not to be waiting at %s\nactive elements: %s", bpmnElementId, strings.Join(active, ", "))
 	}
 }
 
@@ -1075,7 +1087,7 @@ func (a ElementInstanceAssert) IsWaitingAt(bpmnElementId string) ElementInstance
 		active[i] = elementInstance.BpmnElementId
 	}
 
-	a.Fatalf("expected scope %s to be waiting at %s\nactive elements: %s", a, bpmnElementId, strings.Join(active, ", "))
+	a.Fatalf("expected scope to be waiting at %s\nactive elements: %s", bpmnElementId, strings.Join(active, ", "))
 	return ElementInstanceAssert{}
 }
 
@@ -1097,7 +1109,7 @@ func (a ElementInstanceAssert) Job() Job {
 		}
 	}
 
-	a.Fatalf("expected element instance %s to have an active job", a)
+	a.Fatalf("expected element instance to have an active job")
 	return Job{}
 }
 
@@ -1106,7 +1118,7 @@ func (a ElementInstanceAssert) Job() Job {
 // Fails if no parent element instance exists.
 func (a ElementInstanceAssert) Parent() ElementInstanceAssert {
 	if a.parentId == 0 {
-		a.Fatalf("expected element instance %s to have a parent", a)
+		a.Fatalf("expected element instance to have a parent")
 	}
 
 	elementInstances, err := a.e.CreateQuery().QueryElementInstances(context.Background(), ElementInstanceCriteria{
@@ -1154,7 +1166,7 @@ func (a ElementInstanceAssert) Task() Task {
 		}
 	}
 
-	a.Fatalf("expected element instance %s to have an active task", a)
+	a.Fatalf("expected element instance to have an active task")
 	return Task{}
 }
 
@@ -1169,28 +1181,66 @@ func (a ElementInstanceAssert) UserTask() UserTask {
 		a.Fatalf("failed to query user task: %v", err)
 	}
 	if len(userTasks) == 0 {
-		a.Fatalf("expected element instance %s to have a user task", a)
+		a.Fatalf("expected element instance to have a user task")
 	}
 
 	return userTasks[0]
 }
 
-func fatalf(t *testing.T, format string, args ...any) {
-	data := map[string]string{
-		"Error Trace": string(debug.Stack()),
-		"Error":       fmt.Sprintf(format, args...),
-		"Test":        t.Name(),
+func fatalf(t *testing.T, data map[string]string, format string, args ...any) {
+	stack := debug.Stack()
+
+	// clean up stack trace
+	var (
+		stackBuilder strings.Builder
+
+		i int
+	)
+
+	scanner := bufio.NewScanner(bytes.NewReader(stack))
+	for scanner.Scan() {
+		i++
+
+		// skip head
+		// goroutine x [running]:
+		// runtime/debug.Stack()
+		// .../go/src/runtime/debug/stack.go:...
+		// github.com/gclaussn/go-bpmn/engine.fatalf...
+		// .../go-bpmn/engine/assert.go:...
+		// github.com/gclaussn/go-bpmn/engine.ElementInstanceAssert.Fatalf(...)
+		if i < 8 {
+			continue
+		}
+
+		text := scanner.Text()
+
+		// skip tail
+		// testing.tRunner...
+		// .../go/src/testing/testing.go:...
+		// created by testing.(*T).Run in goroutine x
+		// .../go/src/testing/testing.go:...
+		if strings.HasPrefix(text, "testing.tRunner") {
+			break
+		}
+
+		stackBuilder.WriteRune('\n')
+		stackBuilder.WriteString(text)
 	}
 
-	keys := make([]string, 0, len(data))
-	for k := range data {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
+	data["Error"] = fmt.Sprintf(format, args...)
+	data["Error Trace"] = stackBuilder.String()
+	data["Test"] = t.Name()
+
+	keys := []string{"Test", "BpmnProcessId", "BpmnElementId", "Error", "ProcessInstance", "ElementInstance", "Error Trace"}
 
 	var sb strings.Builder
 	for _, k := range keys {
-		fmt.Fprintf(&sb, "\n%s: %s", k, data[k])
+		v, ok := data[k]
+		if !ok {
+			continue
+		}
+
+		fmt.Fprintf(&sb, "\n%s: %s", k, v)
 	}
 
 	t.Fatal(sb.String())
