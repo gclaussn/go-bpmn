@@ -91,6 +91,16 @@ func TestDecodeJSONRequestBody(t *testing.T) {
 		assert.Contains(err.Error(), "request body is empty")
 	})
 
+	t.Run("request body is null", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("", "/", strings.NewReader("null"))
+
+		var body DecodeTest
+		err := decodeJSONRequestBody(w, r, &body)
+		assertProblem(t, err, common.ProblemHttpRequestBody, http.StatusBadRequest)
+		assert.Contains(err.Error(), "request body is null")
+	})
+
 	t.Run("request body too large", func(t *testing.T) {
 		var jsonBuilder strings.Builder
 		jsonBuilder.WriteString(`{"vstring":"`)

@@ -22,7 +22,12 @@ type MessageEntity struct {
 	UniqueKey      pgtype.Text
 }
 
-func (e MessageEntity) Message() engine.Message {
+func (e MessageEntity) Message(now time.Time) engine.Message {
+	var isExpired bool
+	if !e.IsCorrelated && e.ExpiresAt.Valid {
+		isExpired = !now.Before(e.ExpiresAt.Time)
+	}
+
 	return engine.Message{
 		Id: e.Id,
 
@@ -31,6 +36,7 @@ func (e MessageEntity) Message() engine.Message {
 		CreatedBy:      e.CreatedBy,
 		ExpiresAt:      e.ExpiresAt.Time,
 		IsCorrelated:   e.IsCorrelated,
+		IsExpired:      isExpired,
 		Name:           e.Name,
 		UniqueKey:      e.UniqueKey.String,
 	}
@@ -161,7 +167,7 @@ func SendMessage(ctx Context, cmd engine.SendMessageCmd) (engine.Message, error)
 	}
 
 	if message.IsConflict {
-		return message.Message(), nil
+		return message.Message(ctx.Time()), nil
 	}
 
 	// insert message variables
@@ -206,7 +212,7 @@ func SendMessage(ctx Context, cmd engine.SendMessageCmd) (engine.Message, error)
 	}
 
 	if messageSubscription == nil && eventDefinition == nil {
-		return message.Message(), nil
+		return message.Message(ctx.Time()), nil
 	}
 
 	// insert trigger event task
@@ -266,7 +272,7 @@ func SendMessage(ctx Context, cmd engine.SendMessageCmd) (engine.Message, error)
 		return engine.Message{}, err
 	}
 
-	return message.Message(), nil
+	return message.Message(ctx.Time()), nil
 }
 
 func findMessageSubscriber(ctx Context, cmd engine.SendMessageCmd) (*MessageSubscriptionEntity, *EventDefinitionEntity, error) {

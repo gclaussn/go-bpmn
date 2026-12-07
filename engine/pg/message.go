@@ -218,7 +218,7 @@ func (r messageRepository) Query(criteria engine.MessageCriteria, options engine
 			return nil, fmt.Errorf("failed to scan message row: %v", err)
 		}
 
-		results = append(results, entity.Message())
+		results = append(results, entity.Message(now))
 	}
 
 	return results, nil

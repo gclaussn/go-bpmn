@@ -71,6 +71,30 @@ func TestCallProcess(t *testing.T) {
 	assert.Equal("1", calledProcess.Variables[1].Data.Value)
 }
 
+func TestEndMultiInstance(t *testing.T) {
+	assert := assert.New(t)
+
+	e := &testEngine{}
+
+	ctx := common.SetEngineAndWorkerId(context.Background(), e, "test-worker")
+
+	_, err := execute(ctx,
+		"complete", "end-multi-instance",
+
+		"-p", "2026-07-16",
+		"-i", "123",
+	)
+
+	assert.Nil(err)
+
+	cmd := e.completeJobCmd
+	assert.Equal("2026-07-16", cmd.Partition.String())
+	assert.Equal(int32(123), cmd.Id)
+
+	assert.Nil(cmd.Completion)
+	assert.Equal("test-worker", cmd.WorkerId)
+}
+
 func TestEvaluateExclusiveGateway(t *testing.T) {
 	assert := assert.New(t)
 
@@ -339,6 +363,38 @@ func TestSetTimer(t *testing.T) {
 	assert.Equal(now, timer.Time)
 	assert.Equal("0 * * * *", timer.TimeCycle)
 	assert.Equal("P1D", timer.TimeDuration.String())
+}
+
+func TestStartMultiInstance(t *testing.T) {
+	assert := assert.New(t)
+
+	e := &testEngine{}
+
+	ctx := common.SetEngineAndWorkerId(context.Background(), e, "test-worker")
+
+	_, err := execute(ctx,
+		"complete", "start-multi-instance",
+
+		"-p", "2026-07-16",
+		"-i", "123",
+
+		"--loop-cardinality", "3",
+	)
+
+	assert.Nil(err)
+
+	cmd := e.completeJobCmd
+	assert.Equal("2026-07-16", cmd.Partition.String())
+	assert.Equal(int32(123), cmd.Id)
+
+	assert.NotNil(cmd.Completion)
+	assert.Equal("test-worker", cmd.WorkerId)
+
+	completion := cmd.Completion
+	assert.NotNil(completion.MultiInstance)
+
+	multiInstance := completion.MultiInstance
+	assert.Equal(3, multiInstance.LoopCardinality)
 }
 
 func TestSubscribeMessage(t *testing.T) {

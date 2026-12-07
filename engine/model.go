@@ -663,13 +663,14 @@ func (v LockedJob) String() string {
 type Message struct {
 	Id int64 `json:"id" validate:"required"` // Message ID.
 
-	CorrelationKey string    `json:"correlationKey" validate:"required"` // Key, used to correlate a message subscription with the message.
+	CorrelationKey string    `json:"correlationKey" validate:"required"` // Key, used to correlate a message subscription with a message.
 	CreatedAt      time.Time `json:"createdAt" validate:"required"`      // Message sent time.
 	CreatedBy      string    `json:"createdBy" validate:"required"`      // ID of the worker that sent the message.
 	ExpiresAt      time.Time `json:"expiresAt,omitzero"`                 // Point in time, when the message expires.
-	IsCorrelated   bool      `json:"correlated" validate:"required"`     // Indicates if the message is correlated or not.
+	IsCorrelated   bool      `json:"correlated" validate:"required"`     // Indicates if a message is correlated or not.
+	IsExpired      bool      `json:"expired" validate:"required"`        // Indicates if a message is expired or not.
 	Name           string    `json:"name" validate:"required"`           // Message name.
-	UniqueKey      string    `json:"uniqueKey,omitempty"`                // Key that uniquely identifies the message.
+	UniqueKey      string    `json:"uniqueKey,omitempty"`                // Key that uniquely identifies a message.
 }
 
 func (v Message) String() string {
@@ -751,7 +752,7 @@ type ProcessInstance struct {
 	ParentId int32 `json:"parentId,omitempty"` // ID of the parent process instance.
 	RootId   int32 `json:"rootId,omitempty"`   // ID of the root process instance.
 
-	ProcessId int32 `json:"processId"` // ID of the related process.
+	ProcessId int32 `json:"processId" validate:"required"` // ID of the related process.
 
 	BpmnProcessId  string        `json:"bpmnProcessId" validate:"required"` // ID of the process element within the BPMN XML.
 	CorrelationKey string        `json:"correlationKey,omitempty"`          // Key, used to correlate a process instance with a business entity.

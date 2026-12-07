@@ -87,6 +87,62 @@ func newCallProcessCmd() *cobra.Command {
 	return &c
 }
 
+func newEndMultiInstanceCmd() *cobra.Command {
+	var (
+		partition common.Partition
+
+		elementVariables common.ElementVariables
+		processVariables common.ProcessVariables
+
+		cmd engine.CompleteJobCmd
+
+		formatter common.Formatter
+	)
+
+	c := cobra.Command{
+		Use:         "end-multi-instance",
+		Short:       "Complete a job of type END_MULTI_INSTANCE",
+		Annotations: common.AnnotationEngineMap,
+		RunE: func(c *cobra.Command, _ []string) error {
+			elementVariables, err := elementVariables.Variables()
+			if err != nil {
+				return err
+			}
+
+			processVariables, err := processVariables.Variables()
+			if err != nil {
+				return err
+			}
+
+			e, workerId := common.GetEngineAndWorkerId(c)
+
+			cmd.Partition = engine.Partition(partition)
+			cmd.ElementVariables = elementVariables
+			cmd.ProcessVariables = processVariables
+			cmd.WorkerId = workerId
+
+			job, err := e.CompleteJob(context.Background(), cmd)
+			if err != nil {
+				return err
+			}
+
+			return formatter.Format(c, job, jobTemplate)
+		},
+	}
+
+	c.Flags().VarP(&partition, "partition", "p", "Job partition")
+	c.Flags().Int32VarP(&cmd.Id, "id", "i", 0, "Job ID")
+
+	flagCompleteVariables(&c, &elementVariables, &processVariables)
+
+	formatter.Flag(&c)
+
+	c.MarkFlagRequired("partition")
+	c.MarkFlagRequired("id")
+
+	return &c
+}
+
 func newEvaluateExclusiveGatewayCmd() *cobra.Command {
 	var (
 		partition common.Partition
@@ -631,6 +687,70 @@ func newSetTimerCmd() *cobra.Command {
 
 	c.MarkFlagRequired("partition")
 	c.MarkFlagRequired("id")
+
+	return &c
+}
+
+func newStartMultiInstanceCmd() *cobra.Command {
+	var (
+		partition common.Partition
+
+		elementVariables common.ElementVariables
+		completion       engine.JobCompletion
+		multiInstance    engine.MultiInstance
+		processVariables common.ProcessVariables
+
+		cmd engine.CompleteJobCmd
+
+		formatter common.Formatter
+	)
+
+	c := cobra.Command{
+		Use:         "start-multi-instance",
+		Short:       "Complete a job of type START_MULTI_INSTANCE",
+		Annotations: common.AnnotationEngineMap,
+		RunE: func(c *cobra.Command, _ []string) error {
+			elementVariables, err := elementVariables.Variables()
+			if err != nil {
+				return err
+			}
+
+			processVariables, err := processVariables.Variables()
+			if err != nil {
+				return err
+			}
+
+			completion.MultiInstance = &multiInstance
+
+			e, workerId := common.GetEngineAndWorkerId(c)
+
+			cmd.Partition = engine.Partition(partition)
+			cmd.Completion = &completion
+			cmd.ElementVariables = elementVariables
+			cmd.ProcessVariables = processVariables
+			cmd.WorkerId = workerId
+
+			job, err := e.CompleteJob(context.Background(), cmd)
+			if err != nil {
+				return err
+			}
+
+			return formatter.Format(c, job, jobTemplate)
+		},
+	}
+
+	c.Flags().VarP(&partition, "partition", "p", "Job partition")
+	c.Flags().Int32VarP(&cmd.Id, "id", "i", 0, "Job ID")
+
+	c.Flags().IntVar(&multiInstance.LoopCardinality, "loop-cardinality", 0, "Number of multi-instance activities to create")
+
+	flagCompleteVariables(&c, &elementVariables, &processVariables)
+
+	formatter.Flag(&c)
+
+	c.MarkFlagRequired("partition")
+	c.MarkFlagRequired("id")
+	c.MarkFlagRequired("loop-cardinality")
 
 	return &c
 }

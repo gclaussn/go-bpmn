@@ -95,7 +95,7 @@ func (r *messageRepository) Query(c engine.MessageCriteria, o engine.QueryOption
 			continue
 		}
 
-		results = append(results, e.Message())
+		results = append(results, e.Message(now))
 		limit++
 
 		if o.Limit > 0 && limit == o.Limit {

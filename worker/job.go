@@ -93,6 +93,10 @@ func (m JobMux) CallProcess(bpmnElementId string, jobHandler func(jc *JobContext
 // Applicable for multi-instance tasks, sub-processes and call activities.
 func (m JobMux) EndMultiInstance(bpmnElementId string, jobHandler func(jc *JobContext) error) {
 	m[bpmnElementId+":endMultiInstance"] = func(jc *JobContext) (*engine.JobCompletion, error) {
+		if err := ensureJobType(jc.Job.Type, engine.JobEndMultiInstance); err != nil {
+			return nil, err
+		}
+
 		if err := jobHandler(jc); err != nil {
 			return nil, err
 		}
