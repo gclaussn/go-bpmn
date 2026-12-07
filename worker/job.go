@@ -38,6 +38,8 @@ func newJobExecutor(w *Worker) *jobExecutor {
 		tickerCtx:    tickerCtx,
 		tickerCancel: tickerCancel,
 		ticker:       time.NewTicker(w.options.JobExecutorInterval),
+
+		locked: make(chan uint64),
 	}
 }
 
@@ -538,8 +540,13 @@ type jobExecutor struct {
 	tickerCtx    context.Context
 	tickerCancel context.CancelFunc
 	ticker       *time.Ticker
+
+	locked chan uint64 // used to communicate the number of locked jobs between goroutine and stop
 }
 
+// execute starts the job execution.
+//
+// execute must be called exactly once.
 func (e *jobExecutor) execute() {
 	go func(w *Worker) {
 		processIds := make([]int32, len(w.processHandles))
@@ -559,33 +566,60 @@ func (e *jobExecutor) execute() {
 		onLockFailure := w.options.OnJobLockFailure
 		onExecutionFailure := w.options.OnJobExecutionFailure
 
+		var (
+			lockedJobs []engine.LockedJob
+			err        error
+
+			failed uint64
+		)
 		for {
 			select {
 			case <-e.ticker.C:
-				lockedJobs, err := w.e.LockJobs(context.Background(), lockJobsCmd)
-				if err != nil {
-					if onLockFailure != nil {
-						onLockFailure(err)
-					}
-					break
-				}
-
-				for i := range lockedJobs {
-					_, err := w.ExecuteJob(context.Background(), lockedJobs[i])
-					if err != nil && onExecutionFailure != nil {
-						onExecutionFailure(lockedJobs[i], err)
-					}
+				lockedJobs, err = w.e.LockJobs(e.tickerCtx, lockJobsCmd)
+				if err != nil && onLockFailure != nil {
+					onLockFailure(err)
 				}
 			case <-e.tickerCtx.Done():
+				e.locked <- failed
 				return
+			}
+
+			for i, lockedJob := range lockedJobs {
+				select {
+				case <-e.tickerCtx.Done():
+					e.locked <- uint64(len(lockedJobs)-i) + failed
+					return
+				default:
+					_, err := w.ExecuteJob(e.tickerCtx, lockedJobs[i])
+					if err != nil {
+						failed++
+
+						if onExecutionFailure != nil {
+							onExecutionFailure(lockedJob, err)
+						}
+					}
+				}
 			}
 		}
 	}(e.w)
 }
 
-func (e *jobExecutor) stop() {
+// stop ends the job execution and unlocks jobs.
+// An unlock is be performed, if at least one job failed, or was not executed due to stopping.
+//
+// stop must be called exactly once.
+func (e *jobExecutor) stop(ctx context.Context) (int, error) {
 	e.ticker.Stop()
 	e.tickerCancel()
+
+	locked := <-e.locked
+	close(e.locked)
+
+	if locked == 0 {
+		return 0, nil
+	}
+
+	return e.w.e.UnlockJobs(ctx, engine.UnlockJobsCmd{WorkerId: e.w.id})
 }
 
 func ensureJobType(actual engine.JobType, expected engine.JobType) error {

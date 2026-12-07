@@ -302,9 +302,9 @@ func (w *Worker) Start() {
 	w.jobExecutor.execute()
 }
 
-func (w *Worker) Stop() {
+func (w *Worker) Stop(ctx context.Context) {
 	if w.jobExecutor != nil {
-		w.jobExecutor.stop()
+		_, _ = w.jobExecutor.stop(ctx)
 		w.jobExecutor = nil
 	}
 }

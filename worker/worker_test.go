@@ -100,7 +100,7 @@ func TestWorkerStartAndStop(t *testing.T) {
 	// when
 	w.Start()
 	time.Sleep(time.Millisecond * 350)
-	w.Stop()
+	w.Stop(context.Background())
 
 	// then
 	assert.Equal(6, e.executeJobCalled)
