@@ -5,10 +5,12 @@ import (
 	"fmt"
 )
 
-func NewElementVariables(bpmnElementId string) ElementVariables {
-	return ElementVariables{bpmnElementId: bpmnElementId}
+// NewElementVariables returns variables that can be used to set or delete variables at element instance scope.
+func NewElementVariables() ElementVariables {
+	return ElementVariables{}
 }
 
+// NewProcessVariables returns variables that can be used to set or delete variables at process instance scope.
 func NewProcessVariables() ProcessVariables {
 	return ProcessVariables{}
 }
@@ -177,7 +179,7 @@ type ProcessVariable struct {
 //
 // Decode uses the decoder, registered for the variable's encoding.
 // If no such decoder is registered, an error is returned.
-func (v ProcessVariable) Decode(jc JobContext, value any) error {
+func (v ProcessVariable) Decode(jc *JobContext, value any) error {
 	if value == nil {
 		return errors.New("value is nil")
 	}

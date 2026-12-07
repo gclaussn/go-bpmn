@@ -36,8 +36,10 @@ func (h serviceTask) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h serviceTask) executeServiceTask(jc worker.JobContext) error {
-	processVariables := jc.NewProcessVariables()
+func (h serviceTask) executeServiceTask(jc *worker.JobContext) error {
+	processVariables := worker.NewProcessVariables()
 	processVariables.Delete("a")
+
+	jc.SetProcessVariables(processVariables)
 	return nil
 }

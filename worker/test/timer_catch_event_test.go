@@ -30,7 +30,7 @@ func (h timerCatchEvent) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h timerCatchEvent) setTimer(jc worker.JobContext) (engine.Timer, error) {
+func (h timerCatchEvent) setTimer(jc *worker.JobContext) (engine.Timer, error) {
 	return engine.Timer{TimeDuration: engine.ISO8601Duration("PT1H")}, nil
 }
 

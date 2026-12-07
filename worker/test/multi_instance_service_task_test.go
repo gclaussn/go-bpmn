@@ -37,13 +37,13 @@ func (h *multiInstanceServiceTask) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h *multiInstanceServiceTask) startServiceTaskMultiInstance(jc worker.JobContext) (engine.MultiInstance, error) {
+func (h *multiInstanceServiceTask) startServiceTaskMultiInstance(jc *worker.JobContext) (engine.MultiInstance, error) {
 	return engine.MultiInstance{
 		LoopCardinality: 3,
 	}, nil
 }
 
-func (h *multiInstanceServiceTask) executeServiceTask(jc worker.JobContext) error {
+func (h *multiInstanceServiceTask) executeServiceTask(jc *worker.JobContext) error {
 	assert, require := assert.New(h.t), require.New(h.t)
 
 	oldElementVariables, err := jc.ElementVariables("loopCounter")
@@ -62,14 +62,16 @@ func (h *multiInstanceServiceTask) executeServiceTask(jc worker.JobContext) erro
 
 	h.serviceTaskCounter++
 
-	newElementVariables := jc.NewElementVariables()
-	newElementVariables.Put("serviceTaskCounter", h.serviceTaskCounter)
-	newElementVariables.PutAt("parallelServiceTaskTest", "serviceTaskCounter", h.serviceTaskCounter)
+	elementVariables := worker.NewElementVariables()
+	elementVariables.Put("serviceTaskCounter", h.serviceTaskCounter)
+	elementVariables.PutAt("parallelServiceTaskTest", "serviceTaskCounter", h.serviceTaskCounter)
+
+	jc.SetElementVariables(elementVariables)
 
 	return nil
 }
 
-func (h *multiInstanceServiceTask) endServiceTaskMultiInstance(jc worker.JobContext) error {
+func (h *multiInstanceServiceTask) endServiceTaskMultiInstance(jc *worker.JobContext) error {
 	assert, require := assert.New(h.t), require.New(h.t)
 
 	elementVariables, err := jc.ElementVariables("loopCounter", "serviceTaskCounter")

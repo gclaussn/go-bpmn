@@ -29,7 +29,7 @@ func (h inclusiveGateway) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h inclusiveGateway) evaluateFork(jc worker.JobContext) ([]string, error) {
+func (h inclusiveGateway) evaluateFork(jc *worker.JobContext) ([]string, error) {
 	return []string{"endEventA", "endEventC"}, nil
 }
 

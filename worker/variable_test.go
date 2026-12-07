@@ -129,7 +129,7 @@ func TestElementVariables(t *testing.T) {
 func TestProcessVariables(t *testing.T) {
 	assert := assert.New(t)
 
-	variables := ProcessVariables{}
+	variables := NewProcessVariables()
 
 	// when
 	variableA, aExists := variables.Get("a")

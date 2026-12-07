@@ -8,7 +8,11 @@ A worker requires an engine.
 The engine can be an embedded engine (pg, or mem for testing) or a remote engine (HTTP client).
 
 	w, err := worker.New(e, func(o *worker.Options) {
-		o.OnJobExecutionFailure = func(job engine.Job, err error) {
+		o.OnJobLockFailure = func(err error) {
+			log.Printf("failed to lock jobs: %v", err)
+		}
+
+		o.OnJobExecutionFailure = func(job engine.LockedJob, err error) {
 			log.Printf("failed to execute job %s: %v", job, err)
 		}
 	})
@@ -47,7 +51,7 @@ A process automation must implement the [Handler] interface.
 		return nil
 	}
 
-	func (h exampleHandler) executeServiceTask(jc worker.JobContext) error {
+	func (h exampleHandler) executeServiceTask(jc *worker.JobContext) error {
 		// ...
 		return nil
 	}
@@ -68,13 +72,13 @@ Before a worker is started, implemented handlers must be registered.
 
 	<-signalC
 
-	w.Stop()
+	w.Stop(context.TODO())
 
 Create a Process Instance
 
 A process handle can be used to create a new process instance with variables.
 
-	variables := worker.Variables{}
+	variables := worker.NewProcessVariables()
 	variables.Put("a", "value a")
 
 	processInstance, err := exampleProcess.CreateProcessInstance(context.Background(), variables)

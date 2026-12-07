@@ -89,7 +89,7 @@ func TestWorkerStartAndStop(t *testing.T) {
 	})
 
 	mux := JobMux{}
-	mux.Execute("a", func(_ JobContext) error {
+	mux.Execute("a", func(_ *JobContext) error {
 		return nil
 	})
 

@@ -29,7 +29,7 @@ func (h signalThrowEvent) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h signalThrowEvent) setSignalName(jc worker.JobContext) (string, error) {
+func (h signalThrowEvent) setSignalName(jc *worker.JobContext) (string, error) {
 	return "throw-signal", nil
 }
 

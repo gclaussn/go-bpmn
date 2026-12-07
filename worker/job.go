@@ -9,18 +9,27 @@ import (
 	"github.com/gclaussn/go-bpmn/engine"
 )
 
+// NewJobError creates a job error with a retry limit of 0 and no retry timer.
+// When a job error is returned from a job handler, the job is completed with an error.
+//
+// Since retry limit is 0, a job completion will cause an incident.
 func NewJobError(err error) error {
 	return jobError{err: err}
 }
 
+// NewJobErrorWithRetry creates a job error with a retry limit and no retry timer.
+// When a job error is returned from a job handler, the job is completed with an error.
+//
+// Since there is no retry timer, a retry job becomes immediately due.
 func NewJobErrorWithRetry(err error, retryLimit int) error {
 	return jobError{
 		err:        err,
 		retryLimit: retryLimit,
-		retryTimer: engine.ISO8601Duration(""),
 	}
 }
 
+// NewJobErrorWithRetryTimer creates a job error with a retry limit and a retry timer.
+// When a job error is returned from a job handler, the job is completed with an error.
 func NewJobErrorWithRetryTimer(err error, retryLimit int, retryTimer engine.ISO8601Duration) error {
 	return jobError{
 		err:        err,
@@ -43,13 +52,16 @@ func newJobExecutor(w *Worker) *jobExecutor {
 	}
 }
 
-type JobMux map[string]func(JobContext) (*engine.JobCompletion, error)
+// JobMux is a multiplexer to register job handlers for BPMN elements of a process.
+// During job execution, a worker matches a job's BPMN element ID against the registered handlers.
+// A matched handler is called in the context of a locked job.
+type JobMux map[string]func(*JobContext) (*engine.JobCompletion, error)
 
-// CallProcess handles jobs of type [engine.JobCallProcess].
+// CallProcess calls a sub (child) process.
 //
 // Applicable for BPMN elements of type call activity.
-func (m JobMux) CallProcess(bpmnElementId string, jobHandler func(jc JobContext) (CalledProcess, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) CallProcess(bpmnElementId string, jobHandler func(jc *JobContext) (CalledProcess, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobCallProcess); err != nil {
 			return nil, err
 		}
@@ -76,11 +88,11 @@ func (m JobMux) CallProcess(bpmnElementId string, jobHandler func(jc JobContext)
 	}
 }
 
-// EndMultiInstance handles jobs of type [engine.JobEndMultiInstance].
+// EndMultiInstance ends a multi-instance and allows to aggregate result variables.
 //
 // Applicable for multi-instance tasks, sub-processes and call activities.
-func (m JobMux) EndMultiInstance(bpmnElementId string, jobHandler func(jc JobContext) error) {
-	m[bpmnElementId+":endMultiInstance"] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) EndMultiInstance(bpmnElementId string, jobHandler func(jc *JobContext) error) {
+	m[bpmnElementId+":endMultiInstance"] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := jobHandler(jc); err != nil {
 			return nil, err
 		}
@@ -89,11 +101,11 @@ func (m JobMux) EndMultiInstance(bpmnElementId string, jobHandler func(jc JobCon
 	}
 }
 
-// EvaluateExclusiveGateway handles jobs of type [engine.JobEvaluateExclusiveGateway].
+// EvaluateExclusiveGateway evaluates a BPMN element ID to continue with after an exclusive gateway.
 //
 // Applicable for BPMN elements of type exclusive gateway.
-func (m JobMux) EvaluateExclusiveGateway(bpmnElementId string, jobHandler func(jc JobContext) (string, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) EvaluateExclusiveGateway(bpmnElementId string, jobHandler func(jc *JobContext) (string, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobEvaluateExclusiveGateway); err != nil {
 			return nil, err
 		}
@@ -109,11 +121,11 @@ func (m JobMux) EvaluateExclusiveGateway(bpmnElementId string, jobHandler func(j
 	}
 }
 
-// EvaluateInclusiveGateway handles jobs of type [engine.JobEvaluateInclusiveGateway].
+// EvaluateInclusiveGateway evaluates BPMN element IDs to continue with after an inclusive gateway.
 //
 // Applicable for BPMN elements of type inclusive gateway.
-func (m JobMux) EvaluateInclusiveGateway(bpmnElementId string, jobHandler func(jc JobContext) ([]string, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) EvaluateInclusiveGateway(bpmnElementId string, jobHandler func(jc *JobContext) ([]string, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobEvaluateInclusiveGateway); err != nil {
 			return nil, err
 		}
@@ -129,7 +141,7 @@ func (m JobMux) EvaluateInclusiveGateway(bpmnElementId string, jobHandler func(j
 	}
 }
 
-// Execute handles jobs of type [engine.JobExecute].
+// Execute executes a BPMN element.
 //
 // Applicable for BPMN element types:
 //   - business rule task
@@ -138,8 +150,8 @@ func (m JobMux) EvaluateInclusiveGateway(bpmnElementId string, jobHandler func(j
 //   - service task
 //   - message end event
 //   - message throw event
-func (m JobMux) Execute(bpmnElementId string, jobHandler func(jc JobContext) error) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) Execute(bpmnElementId string, jobHandler func(jc *JobContext) error) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobExecute); err != nil {
 			return nil, err
 		}
@@ -153,17 +165,17 @@ func (m JobMux) Execute(bpmnElementId string, jobHandler func(jc JobContext) err
 }
 
 // ExecuteAny handles jobs of any type. The job handler function allows to return a job-specific completion.
-func (m JobMux) ExecuteAny(bpmnElementId string, jobHandler func(jc JobContext) (*engine.JobCompletion, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) ExecuteAny(bpmnElementId string, jobHandler func(jc *JobContext) (*engine.JobCompletion, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		return jobHandler(jc)
 	}
 }
 
-// PassVariables handles jobs of type [engine.JobPassVariables].
+// PassVariables passes variables from a sub (child) process instance to it's parent process instance.
 //
 // Applicable for BPMN elements of type call activity.
-func (m JobMux) PassVariables(bpmnElementId string, jobHandler func(jc JobContext, subProcessInstance engine.ProcessInstance) error) {
-	m[bpmnElementId+":passVariables"] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) PassVariables(bpmnElementId string, jobHandler func(jc *JobContext, subProcessInstance engine.ProcessInstance) error) {
+	m[bpmnElementId+":passVariables"] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobPassVariables); err != nil {
 			return nil, err
 		}
@@ -202,13 +214,13 @@ func (m JobMux) PassVariables(bpmnElementId string, jobHandler func(jc JobContex
 	}
 }
 
-// SetErrorCode handles jobs of type [engine.JobSetErrorCode].
+// SetErrorCode sets a BPMN error code to be catched or thrown.
 //
 // Applicable for BPMN element types:
 //   - error boundary event
 //   - error end event
-func (m JobMux) SetErrorCode(bpmnElementId string, jobHandler func(jc JobContext) (string, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) SetErrorCode(bpmnElementId string, jobHandler func(jc *JobContext) (string, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobSetErrorCode); err != nil {
 			return nil, err
 		}
@@ -224,14 +236,14 @@ func (m JobMux) SetErrorCode(bpmnElementId string, jobHandler func(jc JobContext
 	}
 }
 
-// SetEscalationCode handles jobs of type [engine.JobSetEscalationCode].
+// SetEscalationCode sets a BPMN escalation code to be catched or thrown.
 //
 // Applicable for BPMN element types:
 //   - escalation end event
 //   - escalation boundary event
 //   - escalation throw event
-func (m JobMux) SetEscalationCode(bpmnElementId string, jobHandler func(jc JobContext) (string, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) SetEscalationCode(bpmnElementId string, jobHandler func(jc *JobContext) (string, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobSetEscalationCode); err != nil {
 			return nil, err
 		}
@@ -247,13 +259,13 @@ func (m JobMux) SetEscalationCode(bpmnElementId string, jobHandler func(jc JobCo
 	}
 }
 
-// SetMessageCorrelationKey handles jobs of type [engine.JobSetMessageCorrelationKey].
+// SetMessageCorrelationKey sets a message correlation key, needed to subscribe to a message or correlate a buffered message.
 //
 // Applicable for BPMN element types:
 //   - message boundary event
 //   - message catch event
-func (m JobMux) SetMessageCorrelationKey(bpmnElementId string, jobHandler func(jc JobContext) (string, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) SetMessageCorrelationKey(bpmnElementId string, jobHandler func(jc *JobContext) (string, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobSetMessageCorrelationKey); err != nil {
 			return nil, err
 		}
@@ -269,13 +281,13 @@ func (m JobMux) SetMessageCorrelationKey(bpmnElementId string, jobHandler func(j
 	}
 }
 
-// SetSignalName handles jobs of type [engine.JobSetSignalName].
+// SetSignalName defines the name of a signal, which is sent when the event is triggered.
 //
 // Applicable for BPMN element types:
 //   - signal end event
 //   - signal throw event
-func (m JobMux) SetSignalName(bpmnElementId string, jobHandler func(jc JobContext) (string, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) SetSignalName(bpmnElementId string, jobHandler func(jc *JobContext) (string, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobSetSignalName); err != nil {
 			return nil, err
 		}
@@ -291,13 +303,13 @@ func (m JobMux) SetSignalName(bpmnElementId string, jobHandler func(jc JobContex
 	}
 }
 
-// SetTimer handles jobs of type [engine.JobSetTimer].
+// SetTimer sets a timer to wait for.
 //
 // Applicable for BPMN element types:
 //   - timer boundary event
 //   - timer catch event
-func (m JobMux) SetTimer(bpmnElementId string, jobHandler func(jc JobContext) (engine.Timer, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) SetTimer(bpmnElementId string, jobHandler func(jc *JobContext) (engine.Timer, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobSetTimer); err != nil {
 			return nil, err
 		}
@@ -313,11 +325,11 @@ func (m JobMux) SetTimer(bpmnElementId string, jobHandler func(jc JobContext) (e
 	}
 }
 
-// StartMultiInstance handles jobs of type [engine.JobStartMultiInstance].
+// StartMultiInstance starts a multi-instance.
 //
 // Applicable for multi instance tasks, sub-processes and call activities.
-func (m JobMux) StartMultiInstance(bpmnElementId string, jobHandler func(jc JobContext) (engine.MultiInstance, error)) {
-	m[bpmnElementId+":startMultiInstance"] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) StartMultiInstance(bpmnElementId string, jobHandler func(jc *JobContext) (engine.MultiInstance, error)) {
+	m[bpmnElementId+":startMultiInstance"] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobStartMultiInstance); err != nil {
 			return nil, err
 		}
@@ -333,15 +345,15 @@ func (m JobMux) StartMultiInstance(bpmnElementId string, jobHandler func(jc JobC
 	}
 }
 
-// SubscribeMessage handles jobs of type [engine.JobSubscribeMessage].
+// SubscribeMessage subscribes to a message or correlates a buffered message.
 //
 // A job handler function must return message name and correlation key.
 //
 // Applicable for BPMN element types:
 //   - message boundary event
 //   - message catch event
-func (m JobMux) SubscribeMessage(bpmnElementId string, jobHandler func(jc JobContext) (string, string, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) SubscribeMessage(bpmnElementId string, jobHandler func(jc *JobContext) (string, string, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobSubscribeMessage); err != nil {
 			return nil, err
 		}
@@ -358,13 +370,15 @@ func (m JobMux) SubscribeMessage(bpmnElementId string, jobHandler func(jc JobCon
 	}
 }
 
-// SubscribeSignal handles jobs of type [engine.JobSubscribeSignal].
+// SubscribeSignal subscribes to a signal.
+//
+// A job handler function must return a signal name.
 //
 // Applicable for BPMN element types:
 //   - signal boundary event
 //   - signal catch event
-func (m JobMux) SubscribeSignal(bpmnElementId string, jobHandler func(jc JobContext) (string, error)) {
-	m[bpmnElementId] = func(jc JobContext) (*engine.JobCompletion, error) {
+func (m JobMux) SubscribeSignal(bpmnElementId string, jobHandler func(jc *JobContext) (string, error)) {
+	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobSubscribeSignal); err != nil {
 			return nil, err
 		}
@@ -380,26 +394,28 @@ func (m JobMux) SubscribeSignal(bpmnElementId string, jobHandler func(jc JobCont
 	}
 }
 
+// JobContext represents the execution context of a locked [engine.Job].
 type JobContext struct {
-	Job     engine.LockedJob
-	Process engine.Process
-	Element engine.Element
+	Job     engine.LockedJob // The locked job.
+	Process engine.Process   // The related BPMN process.
+	Element engine.Element   // The releated BPMN element.
 
 	w   *Worker
 	ctx context.Context
 
-	newProcessVariables *ProcessVariables
-	newElementVariables *ElementVariables
+	processVariables ProcessVariables
+	elementVariables ElementVariables
 }
 
-func (jc JobContext) Context() context.Context {
+// Context returns the execution's context.
+func (jc *JobContext) Context() context.Context {
 	return jc.ctx
 }
 
 // ElementVariables gets variables of a job's element instance as well as direct and indirect parent element instances.
 //
 // names defines which variables to get. If empty, all variables are returned.
-func (jc JobContext) ElementVariables(names ...string) (ElementVariables, error) {
+func (jc *JobContext) ElementVariables(names ...string) (ElementVariables, error) {
 	elementVariables, err := jc.w.e.GetElementVariables(jc.ctx, engine.GetElementVariablesCmd{
 		Partition:         jc.Job.Partition,
 		ElementInstanceId: jc.Job.ElementInstanceId,
@@ -428,28 +444,15 @@ func (jc JobContext) ElementVariables(names ...string) (ElementVariables, error)
 	}, nil
 }
 
-func (jc JobContext) Engine() engine.Engine {
+// Engine returns the worker's engine.
+func (jc *JobContext) Engine() engine.Engine {
 	return jc.w.e
-}
-
-// NewElementVariables provides a pointer to element variables, set on job completion.
-//
-// NewElementVariables is used to set or delete variables at element instance scope.
-func (jc JobContext) NewElementVariables() *ElementVariables {
-	return jc.newElementVariables
-}
-
-// NewProcessVariables provides a pointer to process variables, set on job completion.
-//
-// NewProcessVariables is used to set or delete variables at process instance scope.
-func (jc JobContext) NewProcessVariables() *ProcessVariables {
-	return jc.newProcessVariables
 }
 
 // ProcessVariables gets variables of a job's process instance.
 //
 // names defines which variables to get. If empty, all variables are returned.
-func (jc JobContext) ProcessVariables(names ...string) (ProcessVariables, error) {
+func (jc *JobContext) ProcessVariables(names ...string) (ProcessVariables, error) {
 	processVariables, err := jc.w.e.GetProcessVariables(jc.ctx, engine.GetProcessVariablesCmd{
 		Partition:         jc.Job.Partition,
 		ProcessInstanceId: jc.Job.ProcessInstanceId,
@@ -474,10 +477,24 @@ func (jc JobContext) ProcessVariables(names ...string) (ProcessVariables, error)
 	return ProcessVariables{variables: variables}, nil
 }
 
-// SubProcessVariables gets process variables of a sub process instance.
+// SetElementVariables sets element variables, which are applied when the related job is completed.
+//
+// Element variables set or delete variables at element instance scope.
+func (jc *JobContext) SetElementVariables(elementVariables ElementVariables) {
+	jc.elementVariables = elementVariables
+}
+
+// SetProcessVariables sets process variables, which are applied when the related job is completed.
+//
+// Process variables set or delete variables at process instance scope.
+func (jc *JobContext) SetProcessVariables(processVariables ProcessVariables) {
+	jc.processVariables = processVariables
+}
+
+// SubProcessVariables gets process variables of a sub (child) process instance.
 //
 // names defines which variables to get. If empty, all variables are returned.
-func (jc JobContext) SubProcessVariables(subProcessInstance engine.ProcessInstance, names ...string) (ProcessVariables, error) {
+func (jc *JobContext) SubProcessVariables(subProcessInstance engine.ProcessInstance, names ...string) (ProcessVariables, error) {
 	processVariables, err := jc.w.e.GetProcessVariables(jc.ctx, engine.GetProcessVariablesCmd{
 		Partition:         subProcessInstance.Partition,
 		ProcessInstanceId: subProcessInstance.Id,
@@ -502,7 +519,7 @@ func (jc JobContext) SubProcessVariables(subProcessInstance engine.ProcessInstan
 	return ProcessVariables{variables: variables}, nil
 }
 
-// CalledProcess is used to create a child process instance.
+// CalledProcess defines the creation of a child process instance.
 type CalledProcess struct {
 	// BPMN ID of the process to call.
 	BpmnProcessId string

@@ -99,5 +99,5 @@ func main() {
 	ticker.Stop()
 	tickerCancel()
 
-	w.Stop()
+	w.Stop(context.Background())
 }

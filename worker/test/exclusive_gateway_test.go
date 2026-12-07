@@ -29,7 +29,7 @@ func (h exclusiveGateway) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h exclusiveGateway) evaluateFork(_ worker.JobContext) (string, error) {
+func (h exclusiveGateway) evaluateFork(_ *worker.JobContext) (string, error) {
 	return "join", nil
 }
 
@@ -54,7 +54,7 @@ func (h exclusiveGatewayGeneric) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h exclusiveGatewayGeneric) evaluateFork(_ worker.JobContext) (*engine.JobCompletion, error) {
+func (h exclusiveGatewayGeneric) evaluateFork(_ *worker.JobContext) (*engine.JobCompletion, error) {
 	return &engine.JobCompletion{
 		ExclusiveGatewayDecision: "join",
 	}, nil

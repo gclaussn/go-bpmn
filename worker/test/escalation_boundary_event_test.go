@@ -30,11 +30,11 @@ func (h escalationBoundaryEvent) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h escalationBoundaryEvent) setEscalationCode(jc worker.JobContext) (string, error) {
+func (h escalationBoundaryEvent) setEscalationCode(jc *worker.JobContext) (string, error) {
 	return "TEST_CODE", nil
 }
 
-func (h escalationBoundaryEvent) execute(jc worker.JobContext) error {
+func (h escalationBoundaryEvent) execute(jc *worker.JobContext) error {
 	return worker.NewBpmnEscalation("TEST_CODE")
 }
 

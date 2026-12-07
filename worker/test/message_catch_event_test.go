@@ -29,7 +29,7 @@ func (h messageCatchEvent) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h messageCatchEvent) subscribeMessage(jc worker.JobContext) (string, string, error) {
+func (h messageCatchEvent) subscribeMessage(jc *worker.JobContext) (string, string, error) {
 	return "catch-message", "catch-message-ck", nil
 }
 

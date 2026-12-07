@@ -31,7 +31,7 @@ func (h serviceTask) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h serviceTask) executeServiceTask(jc worker.JobContext) error {
+func (h serviceTask) executeServiceTask(jc *worker.JobContext) error {
 	assert := assert.New(h.t)
 
 	assert.NotNil(jc.Engine)
@@ -58,12 +58,16 @@ func (h serviceTask) executeServiceTask(jc worker.JobContext) error {
 
 	assert.Equal("string", a)
 
-	newProcessVariables := jc.NewProcessVariables()
-	newProcessVariables.Put("a", "string*")
-	newProcessVariables.Delete("e")
+	processVariables := worker.NewProcessVariables()
+	processVariables.Put("a", "string*")
+	processVariables.Delete("e")
 
-	newElementVariables := jc.NewElementVariables()
-	newElementVariables.Put("a", "string")
+	jc.SetProcessVariables(processVariables)
+
+	elementVariables := worker.NewElementVariables()
+	elementVariables.Put("a", "string")
+
+	jc.SetElementVariables(elementVariables)
 
 	return nil
 }

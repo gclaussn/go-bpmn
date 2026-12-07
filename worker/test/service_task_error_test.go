@@ -31,7 +31,7 @@ func (h serviceTaskError) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h serviceTaskError) executeServiceTask(jc worker.JobContext) error {
+func (h serviceTaskError) executeServiceTask(jc *worker.JobContext) error {
 	if jc.Job.RetryCount < 2 {
 		return worker.NewJobErrorWithRetryTimer(
 			errors.New("test error"),

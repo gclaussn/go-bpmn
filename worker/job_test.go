@@ -138,8 +138,8 @@ func TestJobExecutor(t *testing.T) {
 				e: e,
 				processHandles: map[int32]ProcessHandle{
 					1: {
-						mux: map[string]func(JobContext) (*engine.JobCompletion, error){
-							"a": func(jc JobContext) (*engine.JobCompletion, error) {
+						mux: map[string]func(*JobContext) (*engine.JobCompletion, error){
+							"a": func(jc *JobContext) (*engine.JobCompletion, error) {
 								return nil, nil
 							},
 						},
@@ -184,8 +184,8 @@ func TestJobExecutor(t *testing.T) {
 				e: e,
 				processHandles: map[int32]ProcessHandle{
 					1: {
-						mux: map[string]func(JobContext) (*engine.JobCompletion, error){
-							"a": func(jc JobContext) (*engine.JobCompletion, error) {
+						mux: map[string]func(*JobContext) (*engine.JobCompletion, error){
+							"a": func(jc *JobContext) (*engine.JobCompletion, error) {
 								return nil, nil
 							},
 						},

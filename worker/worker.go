@@ -16,6 +16,9 @@ const (
 	DefaultWorkerId = "default-worker" // Default ID of a worker, used when no specific ID is provided via [Options].
 )
 
+// New creates a worker.
+//
+// Optional customizers can be used to customize a worker's default options.
 func New(e engine.Engine, customizers ...func(*Options)) (*Worker, error) {
 	if e == nil {
 		return nil, errors.New("engine is nil")
@@ -42,14 +45,19 @@ func New(e engine.Engine, customizers ...func(*Options)) (*Worker, error) {
 	return &worker, nil
 }
 
+// NewBpmnError creates a BPMN error with a specific code.
+// When a BPMN error is returned from a job handler, an error event can be triggered.
 func NewBpmnError(code string) error {
 	return bpmnError{code: code}
 }
 
+// NewBpmnEscalation creates a BPMN escalation with a specific code.
+// When a BPMN escalation is returned from a job handler, an escalation event can be triggered.
 func NewBpmnEscalation(code string) error {
 	return bpmnEscalation{code: code}
 }
 
+// NewOptions returns default options.
 func NewOptions() Options {
 	return Options{
 		Decoders: map[string]Decoder{
@@ -65,23 +73,34 @@ func NewOptions() Options {
 	}
 }
 
+// Decoder must be implemented to decode process or element variables.
+//
+// A decoder must be registered when creating a worker, using a customizer.
 type Decoder interface {
 	Decode(string, any) error
 }
 
+// Encoder must be implemented to encode process or element variables, using a specific encoding.
+//
+// An encoder must be registered when creating a worker, using a customizer.
 type Encoder interface {
 	Encode(any) (string, error)
 }
 
 // Handler must be implemented to automate a [engine.Process].
 type Handler interface {
+	// CreateProcessCmd returns a command to create a handler's process.
+	// It is called when a handler is registered at a worker.
 	CreateProcessCmd() (engine.CreateProcessCmd, error)
+
+	// Handle provides a job multiplexer to register job handlers for BPMN elements.
 	Handle(JobMux) error
 }
 
+// Worker options.
 type Options struct {
 	Decoders            map[string]Decoder // Mapping between encodings and decoders.
-	DefaultEncoding     string             // Default encoding to use, when a variable does not specifiy an encoding.
+	DefaultEncoding     string             // Default encoding to use, when a variable does not specify an encoding.
 	Encoders            map[string]Encoder // Mapping between encodings and encoders.
 	JobExecutorInterval time.Duration      // Interval between execution of due jobs.
 	JobExecutorLimit    int                // Maximum number of jobs to lock and execute at once by the worker.
@@ -91,6 +110,7 @@ type Options struct {
 	OnJobLockFailure      func(error)                   // Called when the worker failed to lock jobs.
 }
 
+// Validate validates worker options.
 func (o Options) Validate() error {
 	if _, ok := o.Decoders[o.DefaultEncoding]; !ok {
 		return errors.New("default decoder is nil")
@@ -105,6 +125,7 @@ func (o Options) Validate() error {
 	return nil
 }
 
+// Handle to a registered process handler.
 type ProcessHandle struct {
 	Process  engine.Process
 	Elements map[string]engine.Element
@@ -114,6 +135,7 @@ type ProcessHandle struct {
 	w       *Worker
 }
 
+// CreateProcessInstanceCmd a command to create a process instance.
 func (h ProcessHandle) CreateProcessInstanceCmd() engine.CreateProcessInstanceCmd {
 	return engine.CreateProcessInstanceCmd{
 		BpmnProcessId: h.Process.BpmnProcessId,
@@ -122,6 +144,7 @@ func (h ProcessHandle) CreateProcessInstanceCmd() engine.CreateProcessInstanceCm
 	}
 }
 
+// CreateProcessInstance creates a process instance with variables.
 func (h ProcessHandle) CreateProcessInstance(ctx context.Context, processVariables ProcessVariables) (engine.ProcessInstance, error) {
 	variables, err := h.w.encodeProcessVariables(processVariables.variables)
 	if err != nil {
@@ -136,6 +159,9 @@ func (h ProcessHandle) CreateProcessInstance(ctx context.Context, processVariabl
 	})
 }
 
+// A worker allows to register processes and automate job execution.
+// When started, due jobs of registered processes are locked and executed.
+// During job execution, a worker delegates jobs based on the BPMN element to a job handler.
 type Worker struct {
 	e              engine.Engine
 	defaultDecoder Decoder
@@ -146,6 +172,8 @@ type Worker struct {
 	processHandles map[int32]ProcessHandle
 }
 
+// Decoder provides a registered variable decoder for encoding.
+// If encoding is empty, the default decoder is returned.
 func (w *Worker) Decoder(encoding string) Decoder {
 	if encoding == "" {
 		return w.defaultDecoder
@@ -154,6 +182,8 @@ func (w *Worker) Decoder(encoding string) Decoder {
 	}
 }
 
+// Encoder provides a registered variable encoder for encoding.
+// If encoding is empty, the default encoder is returned.
 func (w *Worker) Encoder(encoding string) Encoder {
 	if encoding == "" {
 		return w.defaultEncoder
@@ -162,6 +192,8 @@ func (w *Worker) Encoder(encoding string) Encoder {
 	}
 }
 
+// ExecuteJob executes a locked job.
+// When started, it is automatically called.
 func (w *Worker) ExecuteJob(ctx context.Context, job engine.LockedJob) (engine.Job, error) {
 	processHandle, ok := w.processHandles[job.ProcessId]
 	if !ok {
@@ -175,9 +207,6 @@ func (w *Worker) ExecuteJob(ctx context.Context, job engine.LockedJob) (engine.J
 
 		w:   w,
 		ctx: ctx,
-
-		newProcessVariables: &ProcessVariables{},
-		newElementVariables: &ElementVariables{bpmnElementId: job.BpmnElementId},
 	}
 
 	bpmnElementId := job.BpmnElementId
@@ -195,14 +224,14 @@ func (w *Worker) ExecuteJob(ctx context.Context, job engine.LockedJob) (engine.J
 		return engine.Job{}, fmt.Errorf("no job handler registered for process %s and BPMN element %s", jc.Process, job.BpmnElementId)
 	}
 
-	completion, jobHandlerErr := jobHandler(jc)
+	completion, jobHandlerErr := jobHandler(&jc)
 
-	elementVariables, err := jc.w.encodeElementVariables(jc.newElementVariables.variables)
+	elementVariables, err := jc.w.encodeElementVariables(jc.elementVariables.variables)
 	if err != nil {
 		return engine.Job{}, err
 	}
 
-	processVariables, err := jc.w.encodeProcessVariables(jc.newProcessVariables.variables)
+	processVariables, err := jc.w.encodeProcessVariables(jc.processVariables.variables)
 	if err != nil {
 		return engine.Job{}, err
 	}
@@ -218,32 +247,31 @@ func (w *Worker) ExecuteJob(ctx context.Context, job engine.LockedJob) (engine.J
 	}
 
 	if jobHandlerErr != nil {
-		switch jobHandlerErr := jobHandlerErr.(type) {
+		switch err := jobHandlerErr.(type) {
 		case jobError:
-			if err := jobHandlerErr.Unwrap(); err != nil {
+			if err := err.Unwrap(); err != nil {
 				cmd.Error = err.Error()
 			} else {
 				cmd.Error = fmt.Sprintf("%T failed to execute job", processHandle.handler)
 			}
 
-			cmd.RetryLimit = jobHandlerErr.retryLimit
-			cmd.RetryTimer = jobHandlerErr.retryTimer
+			cmd.RetryLimit = err.retryLimit
+			cmd.RetryTimer = err.retryTimer
 		case bpmnError:
-			cmd.Completion = &engine.JobCompletion{
-				ErrorCode: jobHandlerErr.code,
-			}
+			cmd.Completion = &engine.JobCompletion{ErrorCode: err.code}
 		case bpmnEscalation:
-			cmd.Completion = &engine.JobCompletion{
-				EscalationCode: jobHandlerErr.code,
-			}
+			cmd.Completion = &engine.JobCompletion{EscalationCode: err.code}
 		default:
-			cmd.Error = jobHandlerErr.Error()
+			cmd.Error = err.Error()
 		}
 	}
 
 	return w.e.CompleteJob(ctx, cmd)
 }
 
+// Register registers a process, using a handler implementation.
+//
+// Register must be called before a worker is started.
 func (w *Worker) Register(handler Handler) (ProcessHandle, error) {
 	createProcessCmd, err := handler.CreateProcessCmd()
 	if err != nil {
@@ -297,11 +325,15 @@ func (w *Worker) Register(handler Handler) (ProcessHandle, error) {
 	return processHandle, nil
 }
 
+// Start starts a worker's job executor.
 func (w *Worker) Start() {
-	w.jobExecutor = newJobExecutor(w)
-	w.jobExecutor.execute()
+	if w.jobExecutor == nil {
+		w.jobExecutor = newJobExecutor(w)
+		w.jobExecutor.execute()
+	}
 }
 
+// Stop stops a worker's job executor.
 func (w *Worker) Stop(ctx context.Context) {
 	if w.jobExecutor != nil {
 		_, _ = w.jobExecutor.stop(ctx)

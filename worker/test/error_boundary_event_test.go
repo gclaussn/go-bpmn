@@ -30,11 +30,11 @@ func (h errorBoundaryEvent) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h errorBoundaryEvent) setErrorCode(jc worker.JobContext) (string, error) {
+func (h errorBoundaryEvent) setErrorCode(jc *worker.JobContext) (string, error) {
 	return "TEST_CODE", nil
 }
 
-func (h errorBoundaryEvent) execute(jc worker.JobContext) error {
+func (h errorBoundaryEvent) execute(jc *worker.JobContext) error {
 	return worker.NewBpmnError("TEST_CODE")
 }
 

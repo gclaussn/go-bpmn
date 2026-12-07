@@ -31,7 +31,7 @@ func (h callActivity) Handle(mux worker.JobMux) error {
 	return nil
 }
 
-func (h callActivity) callProcess(jc worker.JobContext) (worker.CalledProcess, error) {
+func (h callActivity) callProcess(jc *worker.JobContext) (worker.CalledProcess, error) {
 	variables := worker.NewProcessVariables()
 	variables.Set(worker.ProcessVariable{
 		Encoding: "json",
@@ -46,16 +46,18 @@ func (h callActivity) callProcess(jc worker.JobContext) (worker.CalledProcess, e
 	}, nil
 }
 
-func (h callActivity) passVariables(jc worker.JobContext, subProcessInstance engine.ProcessInstance) error {
+func (h callActivity) passVariables(jc *worker.JobContext, subProcessInstance engine.ProcessInstance) error {
 	subVariables, err := jc.SubProcessVariables(subProcessInstance)
 	if err != nil {
 		return err
 	}
 
-	variables := jc.NewProcessVariables()
+	variables := worker.NewProcessVariables()
 
 	a, _ := subVariables.Get("a")
 	variables.Set(a)
+
+	jc.SetProcessVariables(variables)
 
 	return nil
 }
