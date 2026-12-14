@@ -7,7 +7,7 @@ import (
 	"github.com/gclaussn/go-bpmn/model"
 )
 
-// InstanceState describes possible process instance and element instance states.
+// InstanceState describes a process instance or element instance state.
 type InstanceState int
 
 const (
@@ -81,41 +81,24 @@ func (v *InstanceState) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// JobType describes the different types of jobs, a worker needs to execute.
-//
-// Each type is used for a specific set of BPMN element types:
-//
-//   - [JobCallProcess]: call activity
-//   - [JobEndMultiInstance]: business rule task, script task, send task, service task, user task, sub-process and call activity
-//   - [JobEvaluateExclusiveGateway]: forking exclusive gateway
-//   - [JobEvaluateInclusiveGateway]: forking inclusive gateway
-//   - [JobExecute]: business rule task, script task, send task, service task, message end event, message throw event
-//   - [JobPassVariables]: call activity
-//   - [JobSetErrorCode]: error boundary and end event
-//   - [JobSetEscalationCode]: escalation boundary, throw and end event
-//   - [JobSetMessageCorrelationKey]: message boundary and catch event, when event definition exists
-//   - [JobSetSignalName]: signal throw and end event
-//   - [JobSetTimer]: timer boundary and catch event
-//   - [JobStartMultiInstance]: business rule task, script task, send task, service task, user task, sub-process and call activity
-//   - [JobSubscribeMessage]: message boundary and catch event
-//   - [JobSubscribeSignal]: signal boundary and catch event
+// JobType describes a job, a worker needs to execute.
 type JobType int
 
 const (
-	JobCallProcess JobType = iota + 1
-	JobEndMultiInstance
-	JobEvaluateExclusiveGateway
-	JobEvaluateInclusiveGateway
-	JobExecute
-	JobPassVariables
-	JobSetErrorCode
-	JobSetEscalationCode
-	JobSetMessageCorrelationKey
-	JobSetSignalName
-	JobSetTimer
-	JobStartMultiInstance
-	JobSubscribeMessage
-	JobSubscribeSignal
+	JobCallProcess              JobType = iota + 1 // Calls a sub (child) process.
+	JobEndMultiInstance                            // Ends a multi-instance and allows to aggregate result variables.
+	JobEvaluateExclusiveGateway                    // Evaluates a BPMN element ID to continue with after an exclusive gateway.
+	JobEvaluateInclusiveGateway                    // Evaluates BPMN element IDs to continue with after an inclusive gateway.
+	JobExecute                                     // Executes a BPMN element.
+	JobPassVariables                               // Passes variables from a sub (child) process instance to a parent process instance.
+	JobSetErrorCode                                // Sets a BPMN error code to be catched or thrown.
+	JobSetEscalationCode                           // Sets a BPMN escalation code to be catched or thrown.
+	JobSetMessageCorrelationKey                    // Sets a message correlation key, needed to subscribe to a message or correlate a buffered message.
+	JobSetSignalName                               // Sets the name of a signal, which is sent when the event is triggered.
+	JobSetTimer                                    // Sets a timer to wait for.
+	JobStartMultiInstance                          // Starts a multi-instance.
+	JobSubscribeMessage                            // Subscribes to a message or correlates a buffered message.
+	JobSubscribeSignal                             // Subscribes to a signal.
 )
 
 func MapJobType(s string) JobType {
@@ -207,7 +190,7 @@ func (v *JobType) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// TaskType describes the different types of tasks, an engine needs to execute.
+// TaskType describes a task, an engine needs to execute.
 //
 // Management related types (e.g. creating a partition or purging expired messages) are only relevant for a pg engine.
 type TaskType int
@@ -452,7 +435,7 @@ type Data struct {
 type Element struct {
 	Id int32 `json:"id" validate:"required"` // Element ID.
 
-	ProcessId int32 `json:"processId" validate:"required"` // ID of the enclosing process.
+	ProcessId int32 `json:"processId" validate:"required"` // Enclosing process.
 
 	BpmnElementId       string            `json:"bpmnElementId" validate:"required"`   // Element ID within the BPMN XML.
 	BpmnElementName     string            `json:"bpmnElementName,omitempty"`           // Element name within the BPMN XML.
@@ -467,7 +450,7 @@ func (v Element) String() string {
 	return fmt.Sprintf("%d:%s:%s", v.Id, v.BpmnElementId, v.BpmnElementType)
 }
 
-// ElementCriteria specifies the results, returned by an element instance query.
+// ElementCriteria specifies an element query.
 type ElementCriteria struct {
 	ProcessId int32 `json:"processId,omitempty"` // Process filter.
 
@@ -481,9 +464,9 @@ type ElementInstance struct {
 
 	ParentId int32 `json:"parentId,omitempty"` // ID of the parent element instance, the enclosing scope.
 
-	ElementId         int32 `json:"elementId" validate:"required"`         // ID of the related element.
-	ProcessId         int32 `json:"processId" validate:"required"`         // ID of the related process.
-	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // ID of the enclosing process instance.
+	ElementId         int32 `json:"elementId" validate:"required"`         // Related element.
+	ProcessId         int32 `json:"processId" validate:"required"`         // Related process.
+	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // Enclosing process instance.
 
 	BpmnElementId   string            `json:"bpmnElementId" validate:"required"`   // Element ID within the BPMN XML.
 	BpmnElementType model.ElementType `json:"bpmnElementType" validate:"required"` // BPMN element type.
@@ -507,7 +490,7 @@ func (v ElementInstance) String() string {
 	return fmt.Sprintf("%s/%d", v.Partition, v.Id)
 }
 
-// ElementInstanceCriteria specifies the results, returned by an element instance query.
+// ElementInstanceCriteria specifies an element instance query.
 type ElementInstanceCriteria struct {
 	Partition Partition `json:"partition,omitzero"` // Partition filter.
 	Id        int32     `json:"id,omitempty"`       // Element instance filter.
@@ -523,7 +506,7 @@ type ElementInstanceCriteria struct {
 
 // ElementVariable represents a variable at element instance scope.
 type ElementVariable struct {
-	BpmnElementId string `json:"bpmnElementId,omitempty"`                // ID of the BPMN element, the variable is set at.
+	BpmnElementId string `json:"bpmnElementId,omitempty"`                // ID of the BPMN element, a variable is set at.
 	Name          string `json:"name" validate:"required,variable_name"` // Variable name.
 	Data          *Data  `json:"data,omitempty"`                         // Variable data.
 }
@@ -540,11 +523,11 @@ func (v ElementVariable) String() string {
 type EventDefinition struct {
 	IsSuspended bool `json:"suspended"` // Determines if an event definition is suspended.
 
-	ErrorCode      string `json:"errorCode,omitempty"`      // Code of a BPMN error - set in case of an error event.
-	EscalationCode string `json:"escalationCode,omitempty"` // Code of a BPMN escalation - set in case of an escalation event.
-	MessageName    string `json:"messageName,omitempty"`    // Name of the message - set in case of a message event.
-	SignalName     string `json:"signalName,omitempty"`     // Name of the signal - set in case of a signal event.
-	Timer          Timer  `json:"timer,omitzero"`           // A timer definition - set in case of a timer event.
+	ErrorCode      string `json:"errorCode,omitempty"`      // Code of a BPMN error.
+	EscalationCode string `json:"escalationCode,omitempty"` // Code of a BPMN escalation.
+	MessageName    string `json:"messageName,omitempty"`    // Name of a message.
+	SignalName     string `json:"signalName,omitempty"`     // Name of a signal.
+	Timer          Timer  `json:"timer,omitzero"`           // A timer definition.
 }
 
 // Incident represents a failed job or task, which has no more retries left.
@@ -553,12 +536,12 @@ type Incident struct {
 	Partition Partition `json:"partition" validate:"required"` // Incident partition.
 	Id        int32     `json:"id" validate:"required"`        // Incident ID.
 
-	ElementId         int32 `json:"elementId,omitempty"`         // ID of the related element.
-	ElementInstanceId int32 `json:"elementInstanceId,omitempty"` // ID of the related element instance.
-	JobId             int32 `json:"jobId,omitempty"`             // ID of the related job.
-	ProcessId         int32 `json:"processId,omitempty"`         // ID of the related process.
-	ProcessInstanceId int32 `json:"processInstanceId,omitempty"` // ID of the enclosing process instance.
-	TaskId            int32 `json:"taskId,omitempty"`            // ID of the related task.
+	ElementId         int32 `json:"elementId,omitempty"`         // Related element.
+	ElementInstanceId int32 `json:"elementInstanceId,omitempty"` // Related element instance.
+	JobId             int32 `json:"jobId,omitempty"`             // Related job.
+	ProcessId         int32 `json:"processId,omitempty"`         // Related process.
+	ProcessInstanceId int32 `json:"processInstanceId,omitempty"` // Enclosing process instance.
+	TaskId            int32 `json:"taskId,omitempty"`            // Related task.
 
 	CreatedAt  time.Time `json:"createdAt" validate:"required"` // Creation time
 	CreatedBy  string    `json:"createdBy" validate:"required"` // ID of the engine that created the incident.
@@ -574,7 +557,7 @@ func (v Incident) String() string {
 	return fmt.Sprintf("%s/%d", v.Partition, v.Id)
 }
 
-// IncidentCriteria specifies the results, returned by an element instance query.
+// IncidentCriteria specifies an incident query.
 type IncidentCriteria struct {
 	Partition Partition `json:"partition,omitzero"` // Partition filter.
 	Id        int32     `json:"id,omitempty"`       // Incident filter.
@@ -589,10 +572,10 @@ type Job struct {
 	Partition Partition `json:"partition" validate:"required"` // Job partition.
 	Id        int32     `json:"id" validate:"required"`        // Job ID.
 
-	ElementId         int32 `json:"elementId" validate:"required"`         // ID of the related element.
-	ElementInstanceId int32 `json:"elementInstanceId" validate:"required"` // ID of the related element instance.
-	ProcessId         int32 `json:"processId" validate:"required"`         // ID of the related process.
-	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // ID of the enclosing process instance.
+	ElementId         int32 `json:"elementId" validate:"required"`         // Related element.
+	ElementInstanceId int32 `json:"elementInstanceId" validate:"required"` // Related element instance.
+	ProcessId         int32 `json:"processId" validate:"required"`         // Related process.
+	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // Enclosing process instance.
 
 	BpmnElementId   string            `json:"bpmnElementId" validate:"required"`    // Element ID within the BPMN XML.
 	BpmnElementType model.ElementType `json:"bpmnElementType" validate:"required"`  // BPMN element type.
@@ -603,7 +586,7 @@ type Job struct {
 	Error           string            `json:"error,omitempty"`                      // Error, indicating a technical problem.
 	LockedAt        time.Time         `json:"lockedAt,omitzero"`                    // Lock time.
 	LockedBy        string            `json:"lockedBy,omitempty"`                   // ID of the worker that locked the job.
-	RetryCount      int               `json:"retryCount" validate:"required,gte=0"` // Retry indicator, which is increased for each failed attempt.
+	RetryCount      int               `json:"retryCount" validate:"required,gte=0"` // Retry indicator, increased for each failed attempt.
 	State           WorkState         `json:"state" validate:"required"`            // Current state.
 	Type            JobType           `json:"type" validate:"required"`             // Job type.
 }
@@ -624,7 +607,7 @@ func (v Job) String() string {
 	return fmt.Sprintf("%s/%d", v.Partition, v.Id)
 }
 
-// JobCriteria specifies the results, returned by a job query.
+// JobCriteria specifies a job query.
 type JobCriteria struct {
 	Partition Partition `json:"partition,omitzero"` // Partition filter.
 	Id        int32     `json:"id,omitempty"`       // Job filter.
@@ -640,10 +623,10 @@ type LockedJob struct {
 	Partition Partition `json:"partition" validate:"required"` // Job partition.
 	Id        int32     `json:"id" validate:"required"`        // Job ID.
 
-	ElementId         int32 `json:"elementId" validate:"required"`         // ID of the related element.
-	ElementInstanceId int32 `json:"elementInstanceId" validate:"required"` // ID of the related element instance.
-	ProcessId         int32 `json:"processId" validate:"required"`         // ID of the related process.
-	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // ID of the enclosing process instance.
+	ElementId         int32 `json:"elementId" validate:"required"`         // Related element.
+	ElementInstanceId int32 `json:"elementInstanceId" validate:"required"` // Related element instance.
+	ProcessId         int32 `json:"processId" validate:"required"`         // Related process.
+	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // Enclosing process instance.
 
 	BpmnElementId   string            `json:"bpmnElementId" validate:"required"`    // Element ID within the BPMN XML.
 	BpmnElementType model.ElementType `json:"bpmnElementType" validate:"required"`  // BPMN element type.
@@ -651,7 +634,7 @@ type LockedJob struct {
 	DueAt           time.Time         `json:"dueAt" validate:"required"`            // Point in time when a job can be locked by a worker.
 	LockedAt        time.Time         `json:"lockedAt" validate:"required"`         // Lock time.
 	LockedBy        string            `json:"lockedBy" validate:"required"`         // ID of the worker that locked the job.
-	RetryCount      int               `json:"retryCount" validate:"required,gte=0"` // Retry indicator, which is increased for each failed attempt.
+	RetryCount      int               `json:"retryCount" validate:"required,gte=0"` // Retry indicator, increased for each failed attempt.
 	Type            JobType           `json:"type" validate:"required"`             // Job type.
 }
 
@@ -663,24 +646,24 @@ func (v LockedJob) String() string {
 type Message struct {
 	Id int64 `json:"id" validate:"required"` // Message ID.
 
-	CorrelationKey string    `json:"correlationKey" validate:"required"` // Key, used to correlate a message subscription with the message.
+	CorrelationKey string    `json:"correlationKey" validate:"required"` // Key, used to correlate a message subscription with a message.
 	CreatedAt      time.Time `json:"createdAt" validate:"required"`      // Message sent time.
 	CreatedBy      string    `json:"createdBy" validate:"required"`      // ID of the worker that sent the message.
-	ExpiresAt      time.Time `json:"expiresAt,omitzero"`                 // Point in time, when the message expires.
-	IsCorrelated   bool      `json:"correlated" validate:"required"`     // Indicates if the message is correlated or not.
+	ExpiresAt      time.Time `json:"expiresAt,omitzero"`                 // Point in time, when a message expires.
+	IsCorrelated   bool      `json:"correlated" validate:"required"`     // Indicates if a message is correlated.
 	Name           string    `json:"name" validate:"required"`           // Message name.
-	UniqueKey      string    `json:"uniqueKey,omitempty"`                // Key that uniquely identifies the message.
+	UniqueKey      string    `json:"uniqueKey,omitempty"`                // Key that uniquely identifies a message.
 }
 
 func (v Message) String() string {
 	return fmt.Sprintf("%d:%s", v.Id, v.Name)
 }
 
-// MessageCriteria specifies the results, returned by a message query.
+// MessageCriteria specifies a message query.
 type MessageCriteria struct {
 	Id int64 `json:"id,omitempty"` // Message filter.
 
-	ExcludeExpired bool   `json:"excludeExpired"` // Determines if expired messages are returned.
+	ExcludeExpired bool   `json:"excludeExpired"` // Determines if expired messages are excluded.
 	Name           string `json:"name,omitempty"` // Message name filter.
 }
 
@@ -690,10 +673,10 @@ type MessageSubscription struct {
 
 	Partition Partition `json:"partition" validate:"required"` // Partition of the subscribed element instance.
 
-	ElementId         int32 `json:"elementId" validate:"required"`         // ID of the related element.
-	ElementInstanceId int32 `json:"elementInstanceId" validate:"required"` // ID of the subscribed element instance.
-	ProcessId         int32 `json:"processId" validate:"required"`         // ID of the related process.
-	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // ID of the enclosing process instance.
+	ElementId         int32 `json:"elementId" validate:"required"`         // Related element.
+	ElementInstanceId int32 `json:"elementInstanceId" validate:"required"` // Subscribed element instance.
+	ProcessId         int32 `json:"processId" validate:"required"`         // Related process.
+	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // Enclosing process instance.
 
 	BpmnElementId   string            `json:"bpmnElementId" validate:"required"`   // Element ID within the BPMN XML.
 	BpmnElementType model.ElementType `json:"bpmnElementType" validate:"required"` // BPMN element type.
@@ -707,7 +690,7 @@ func (v MessageSubscription) String() string {
 	return fmt.Sprintf("%d:%s", v.Id, v.Name)
 }
 
-// MessageSubscriptionCriteria specifies the results, returned by a message subscription query.
+// MessageSubscriptionCriteria specifies a message subscription query.
 type MessageSubscriptionCriteria struct {
 	Partition Partition `json:"partition,omitzero"` // Partition filter.
 
@@ -721,10 +704,10 @@ type MessageSubscriptionCriteria struct {
 type Process struct {
 	Id int32 `json:"id" validate:"required"` // Process ID.
 
-	BpmnCollaborationId string    `json:"bpmnCollaborationId,omitempty"`          // ID of the BPMN collaboration.
-	BpmnParticipantId   string    `json:"bpmnParticipantId,omitempty"`            // ID of the BPMN participant.
-	BpmnParticipantName string    `json:"bpmnParticipantName,omitempty"`          // Name of the participant.
-	BpmnProcessId       string    `json:"bpmnProcessId" validate:"required"`      // ID of the process element within the BPMN XML.
+	BpmnCollaborationId string    `json:"bpmnCollaborationId,omitempty"`          // BPMN collaboration.
+	BpmnParticipantId   string    `json:"bpmnParticipantId,omitempty"`            // BPMN participant.
+	BpmnParticipantName string    `json:"bpmnParticipantName,omitempty"`          // Name of the BPMN participant.
+	BpmnProcessId       string    `json:"bpmnProcessId" validate:"required"`      // Process ID within the BPMN XML.
 	CreatedAt           time.Time `json:"createdAt" validate:"required"`          // Creation time.
 	CreatedBy           string    `json:"createdBy" validate:"required"`          // ID of the worker that created the process.
 	Parallelism         int       `json:"parallelism,omitempty" validate:"gte=0"` // Maximum number of parallel process instances being executed.
@@ -736,7 +719,7 @@ func (v Process) String() string {
 	return fmt.Sprintf("%d:%s:%s", v.Id, v.BpmnProcessId, v.Version)
 }
 
-// ProcessCriteria specifies the results, returned by a process query.
+// ProcessCriteria specifies a process query.
 type ProcessCriteria struct {
 	Id int32 `json:"id,omitempty"` // Process filter.
 
@@ -745,15 +728,15 @@ type ProcessCriteria struct {
 
 // Process instance is an instance of a BPMN process.
 type ProcessInstance struct {
-	Partition Partition `json:"partition" validate:"required"` // Process instance partition
-	Id        int32     `json:"id" validate:"required"`        // Process instance ID
+	Partition Partition `json:"partition" validate:"required"` // Process instance partition.
+	Id        int32     `json:"id" validate:"required"`        // Process instance ID.
 
-	ParentId int32 `json:"parentId,omitempty"` // ID of the parent process instance.
-	RootId   int32 `json:"rootId,omitempty"`   // ID of the root process instance.
+	ParentId int32 `json:"parentId,omitempty"` // Parent process instance.
+	RootId   int32 `json:"rootId,omitempty"`   // Root process instance.
 
-	ProcessId int32 `json:"processId"` // ID of the related process.
+	ProcessId int32 `json:"processId" validate:"required"` // Related process.
 
-	BpmnProcessId  string        `json:"bpmnProcessId" validate:"required"` // ID of the process element within the BPMN XML.
+	BpmnProcessId  string        `json:"bpmnProcessId" validate:"required"` // Process ID within the BPMN XML.
 	CorrelationKey string        `json:"correlationKey,omitempty"`          // Key, used to correlate a process instance with a business entity.
 	CreatedAt      time.Time     `json:"createdAt" validate:"required"`     // Creation time.
 	CreatedBy      string        `json:"createdBy" validate:"required"`     // ID of the worker or engine that created the process instance.
@@ -780,7 +763,7 @@ func (v ProcessInstance) String() string {
 	return fmt.Sprintf("%s/%d", v.Partition, v.Id)
 }
 
-// ProcessInstanceCriteria specifies the results, returned by a process instance query.
+// ProcessInstanceCriteria specifies a process instance query.
 type ProcessInstanceCriteria struct {
 	Partition Partition `json:"partition,omitzero"` // Partition filter.
 	Id        int32     `json:"id,omitempty"`       // Process instance filter.
@@ -816,7 +799,7 @@ type Signal struct {
 
 	CreatedAt       time.Time `json:"createdAt" validate:"required"`             // Signal sent time.
 	CreatedBy       string    `json:"createdBy" validate:"required"`             // ID of the worker or engine that sent the signal.
-	Name            string    `json:"name" validate:"required"`                  // Name of the signal.
+	Name            string    `json:"name" validate:"required"`                  // Signal name.
 	SubscriberCount int       `json:"subscriberCount" validate:"required,gte=0"` // Number of notified signal subscribers.
 }
 
@@ -830,15 +813,15 @@ type SignalSubscription struct {
 
 	Partition Partition `json:"partition" validate:"required"` // Partition of the subscribed element instance.
 
-	ElementId         int32 `json:"elementId" validate:"required"`         // ID of the related element.
-	ElementInstanceId int32 `json:"elementInstanceId" validate:"required"` // ID of the subscribed element instance.
-	ProcessId         int32 `json:"processId" validate:"required"`         // ID of the related process.
-	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // ID of the enclosing process instance.
+	ElementId         int32 `json:"elementId" validate:"required"`         // Related element.
+	ElementInstanceId int32 `json:"elementInstanceId" validate:"required"` // Subscribed element instance.
+	ProcessId         int32 `json:"processId" validate:"required"`         // Related process.
+	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // Enclosing process instance.
 
 	BpmnElementId   string            `json:"bpmnElementId" validate:"required"`   // Element ID within the BPMN XML.
 	BpmnElementType model.ElementType `json:"bpmnElementType" validate:"required"` // BPMN element type.
 	CreatedAt       time.Time         `json:"createdAt" validate:"required"`       // Creation time.
-	CreatedBy       string            `json:"createdBy" validate:"required"`       // ID of the worker or engine that subscribed to a signal.
+	CreatedBy       string            `json:"createdBy" validate:"required"`       // ID of the worker or engine that subscribed to the signal.
 	Name            string            `json:"name" validate:"required"`            // Signal name.
 }
 
@@ -846,7 +829,7 @@ func (v SignalSubscription) String() string {
 	return fmt.Sprintf("%d:%s", v.Id, v.Name)
 }
 
-// SignalSubscriptionCriteria specifies the results, returned by a signal subscription query.
+// SignalSubscriptionCriteria specifies a signal subscription query.
 type SignalSubscriptionCriteria struct {
 	Partition Partition `json:"partition,omitzero"` // Partition filter.
 
@@ -870,10 +853,10 @@ type Task struct {
 	Partition Partition `json:"partition" validate:"required"` // Task partition.
 	Id        int32     `json:"id" validate:"required"`        // Task ID.
 
-	ElementId         int32 `json:"elementId,omitempty"`         // ID of the related element.
-	ElementInstanceId int32 `json:"elementInstanceId,omitempty"` // ID of the related element instance.
-	ProcessId         int32 `json:"processId,omitempty"`         // ID of the related process.
-	ProcessInstanceId int32 `json:"processInstanceId,omitempty"` // ID of the enclosing process instance.
+	ElementId         int32 `json:"elementId,omitempty"`         // Related element.
+	ElementInstanceId int32 `json:"elementInstanceId,omitempty"` // Related element instance.
+	ProcessId         int32 `json:"processId,omitempty"`         // Related process.
+	ProcessInstanceId int32 `json:"processInstanceId,omitempty"` // Enclosing process instance.
 
 	BpmnElementId   string            `json:"bpmnElementId,omitempty"`              // Element ID within the BPMN XML - set if task is element specific.
 	BpmnElementType model.ElementType `json:"bpmnElementType,omitempty"`            // BPMN element type - set if task is element specific.
@@ -884,7 +867,7 @@ type Task struct {
 	Error           string            `json:"error,omitempty"`                      // Error, indicating a technical problem.
 	LockedAt        time.Time         `json:"lockedAt,omitzero"`                    // Lock time.
 	LockedBy        string            `json:"lockedBy,omitempty"`                   // ID of the engine that locked the task.
-	RetryCount      int               `json:"retryCount" validate:"required,gte=0"` // Retry indicator, which is increased for each failed attempt.
+	RetryCount      int               `json:"retryCount" validate:"required,gte=0"` // Retry indicator, increased for each failed attempt.
 	SerializedTask  string            `json:"serializedTask,omitempty"`             // JSON serialized task.
 	State           WorkState         `json:"state" validate:"required"`            // Current state.
 	Type            TaskType          `json:"type" validate:"required"`             // Task type.
@@ -906,7 +889,7 @@ func (v Task) String() string {
 	return fmt.Sprintf("%s/%d", v.Partition, v.Id)
 }
 
-// TaskCriteria specifies the results, returned by a task query.
+// TaskCriteria specifies a task query.
 type TaskCriteria struct {
 	Partition Partition `json:"partition,omitzero"` // Partition filter.
 	Id        int32     `json:"id,omitempty"`       // Task filter.
@@ -952,10 +935,10 @@ type UserTask struct {
 
 	Revision int `json:"revision" validate:"required,gte=1"` // User task revision, incremented on each update.
 
-	ElementId         int32 `json:"elementId" validate:"required"`         // ID of the related element.
-	ElementInstanceId int32 `json:"elementInstanceId" validate:"required"` // ID of the related element instance.
-	ProcessId         int32 `json:"processId" validate:"required"`         // ID of the related process.
-	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // ID of the enclosing process instance.
+	ElementId         int32 `json:"elementId" validate:"required"`         // Related element.
+	ElementInstanceId int32 `json:"elementInstanceId" validate:"required"` // Related element instance.
+	ProcessId         int32 `json:"processId" validate:"required"`         // Related process.
+	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // Enclosing process instance.
 
 	BpmnElementId  string        `json:"bpmnElementId" validate:"required"` // Element ID within the BPMN XML.
 	CorrelationKey string        `json:"correlationKey,omitempty"`          // Correlation key of the process instance.
@@ -971,7 +954,7 @@ func (v UserTask) String() string {
 	return fmt.Sprintf("%s/%d", v.Partition, v.Id)
 }
 
-// UserTaskCriteria specifies the results, returned by a user task query.
+// UserTaskCriteria specifies a user task query.
 type UserTaskCriteria struct {
 	Partition Partition `json:"partition,omitzero"` // Partition filter.
 	Id        int32     `json:"id,omitempty"`       // User task filter.
@@ -988,10 +971,10 @@ type Variable struct {
 	Partition Partition `json:"partition" validate:"required"` // Variable partition.
 	Id        int32     `json:"id" validate:"required"`        // Variable ID.
 
-	ElementId         int32 `json:"elementId,omitempty"`                   // ID of the related element - set if the variable exists at element instance scope.
-	ElementInstanceId int32 `json:"elementInstanceId,omitempty"`           // ID of the related element instance - set if the variable exists at element instance scope.
-	ProcessId         int32 `json:"processId" validate:"required"`         // ID of the related process.
-	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // ID of the enclosing process instance.
+	ElementId         int32 `json:"elementId,omitempty"`                   // Related element - set if a variable exists at element instance scope.
+	ElementInstanceId int32 `json:"elementInstanceId,omitempty"`           // Related element instance - set if a variable exists at element instance scope.
+	ProcessId         int32 `json:"processId" validate:"required"`         // Related process.
+	ProcessInstanceId int32 `json:"processInstanceId" validate:"required"` // Enclosing process instance.
 
 	CreatedAt   time.Time `json:"createdAt" validate:"required"` // Creation time.
 	CreatedBy   string    `json:"createdBy" validate:"required"` // ID of the worker that created the variable.
@@ -1006,7 +989,7 @@ func (v Variable) String() string {
 	return fmt.Sprintf("%s/%d", v.Partition, v.Id)
 }
 
-// VariableCriteria specifies the results, returned by a variable query.
+// VariableCriteria specifies a variable query.
 type VariableCriteria struct {
 	Partition Partition `json:"partition,omitzero"` // Partition filter.
 

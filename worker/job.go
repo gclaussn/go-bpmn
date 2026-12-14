@@ -93,6 +93,10 @@ func (m JobMux) CallProcess(bpmnElementId string, jobHandler func(jc *JobContext
 // Applicable for multi-instance tasks, sub-processes and call activities.
 func (m JobMux) EndMultiInstance(bpmnElementId string, jobHandler func(jc *JobContext) error) {
 	m[bpmnElementId+":endMultiInstance"] = func(jc *JobContext) (*engine.JobCompletion, error) {
+		if err := ensureJobType(jc.Job.Type, engine.JobEndMultiInstance); err != nil {
+			return nil, err
+		}
+
 		if err := jobHandler(jc); err != nil {
 			return nil, err
 		}
@@ -171,7 +175,7 @@ func (m JobMux) ExecuteAny(bpmnElementId string, jobHandler func(jc *JobContext)
 	}
 }
 
-// PassVariables passes variables from a sub (child) process instance to it's parent process instance.
+// PassVariables passes variables from a sub (child) process instance to a parent process instance.
 //
 // Applicable for BPMN elements of type call activity.
 func (m JobMux) PassVariables(bpmnElementId string, jobHandler func(jc *JobContext, subProcessInstance engine.ProcessInstance) error) {
@@ -281,7 +285,7 @@ func (m JobMux) SetMessageCorrelationKey(bpmnElementId string, jobHandler func(j
 	}
 }
 
-// SetSignalName defines the name of a signal, which is sent when the event is triggered.
+// SetSignalName sets the name of a signal, which is sent when the event is triggered.
 //
 // Applicable for BPMN element types:
 //   - signal end event
