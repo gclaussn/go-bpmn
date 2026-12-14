@@ -108,6 +108,15 @@ func decodeJSONRequestBody(w http.ResponseWriter, r *http.Request, v any) error 
 		return problem
 	}
 
+	if v == nil {
+		return common.Problem{
+			Status: http.StatusBadRequest,
+			Type:   common.ProblemHttpRequestBody,
+			Title:  "invalid request body",
+			Detail: "request body is null",
+		}
+	}
+
 	if err := validate.Struct(v); err != nil {
 		errors := make([]common.Error, 0)
 		for _, fieldError := range err.(validator.ValidationErrors) {
