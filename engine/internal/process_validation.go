@@ -77,7 +77,7 @@ func validateProcess(bpmnElements []*model.Element) ([]engine.ErrorCause, error)
 					continue
 				}
 
-				if model.IsCatchEvent(sequenceFlow.Target.Type) {
+				if isCatchEvent(sequenceFlow.Target.Type) {
 					continue
 				}
 
@@ -135,11 +135,11 @@ func validateProcess(bpmnElements []*model.Element) ([]engine.ErrorCause, error)
 			}
 
 			for _, child := range bpmnElement.Children {
-				if model.IsStartEvent(child.Type) {
-					if child.Type == model.ElementNoneStartEvent {
-						continue
-					}
-
+				switch child.Type {
+				case
+					model.ElementMessageStartEvent,
+					model.ElementSignalStartEvent,
+					model.ElementTimerStartEvent:
 					causes = append(causes, engine.ErrorCause{
 						Pointer: elementPointer(child),
 						Type:    "element",
@@ -158,7 +158,7 @@ func validateProcess(bpmnElements []*model.Element) ([]engine.ErrorCause, error)
 			}
 		}
 
-		if model.IsBoundaryEvent(bpmnElement.Type) {
+		if isBoundaryEvent(bpmnElement.Type) {
 			boundaryEvent := bpmnElement.Model.(model.BoundaryEvent)
 			if boundaryEvent.AttachedTo == nil {
 				causes = append(causes, engine.ErrorCause{

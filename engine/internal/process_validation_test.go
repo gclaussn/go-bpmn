@@ -251,7 +251,12 @@ func TestValidateProcess(t *testing.T) {
 					break
 				}
 
-				if !model.IsStartEvent(elementType) || elementType == model.ElementNoneStartEvent {
+				switch elementType {
+				case
+					model.ElementMessageStartEvent,
+					model.ElementSignalStartEvent,
+					model.ElementTimerStartEvent:
+				default:
 					continue
 				}
 

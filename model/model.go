@@ -532,7 +532,13 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 	}
 
 	for _, element := range model.Elements {
-		if IsBoundaryEvent(element.Type) {
+		switch element.Type {
+		case
+			ElementErrorBoundaryEvent,
+			ElementEscalationBoundaryEvent,
+			ElementMessageBoundaryEvent,
+			ElementSignalBoundaryEvent,
+			ElementTimerBoundaryEvent:
 			// resolve "attached to" placeholder
 			boundaryEvent := element.Model.(BoundaryEvent)
 

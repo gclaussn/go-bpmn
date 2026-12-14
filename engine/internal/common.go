@@ -105,7 +105,35 @@ func getMultiInstance(bpmnElement *model.Element) *model.MultiInstance {
 	}
 }
 
-// isTaskOrScope determines if a element type is a task or a scope, to which boundary events can be attached.
+// isBoundaryEvent determines if an element type is a boundary event.
+func isBoundaryEvent(elementType model.ElementType) bool {
+	switch elementType {
+	case
+		model.ElementErrorBoundaryEvent,
+		model.ElementEscalationBoundaryEvent,
+		model.ElementMessageBoundaryEvent,
+		model.ElementSignalBoundaryEvent,
+		model.ElementTimerBoundaryEvent:
+		return true
+	default:
+		return false
+	}
+}
+
+// isCatchEvent determines if an element type is a catchable event.
+func isCatchEvent(elementType model.ElementType) bool {
+	switch elementType {
+	case
+		model.ElementMessageCatchEvent,
+		model.ElementSignalCatchEvent,
+		model.ElementTimerCatchEvent:
+		return true
+	default:
+		return false
+	}
+}
+
+// isTaskOrScope determines if an element type is a task or a scope, to which boundary events can be attached.
 func isTaskOrScope(elementType model.ElementType) bool {
 	switch elementType {
 	case

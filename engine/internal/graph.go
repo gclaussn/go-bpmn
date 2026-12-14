@@ -667,11 +667,11 @@ func (n node) nextState(scope *ElementInstanceEntity, execution *ElementInstance
 		}
 	}
 
-	if model.IsBoundaryEvent(execution.BpmnElementType) {
+	if isBoundaryEvent(execution.BpmnElementType) {
 		return engine.InstanceCreated
 	}
 
-	if model.IsCatchEvent(execution.BpmnElementType) && execution.PrevElementId.Valid { // catch event related to event-based gateway
+	if isCatchEvent(execution.BpmnElementType) && execution.PrevElementId.Valid { // catch event related to event-based gateway
 		return engine.InstanceCreated
 	}
 
