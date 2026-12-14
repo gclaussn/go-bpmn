@@ -167,7 +167,7 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 				case EndEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
-				case IntermediateThrowEvent:
+				case ThrowEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
 				}
@@ -183,10 +183,10 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 				isIncoming = true
 			case "intermediateCatchEvent":
 				startElement(0, t.Attr) // unknown type
-				element.Model = IntermediateCatchEvent{}
+				element.Model = CatchEvent{}
 			case "intermediateThrowEvent":
 				startElement(ElementNoneThrowEvent, t.Attr)
-				element.Model = IntermediateThrowEvent{}
+				element.Model = ThrowEvent{}
 			case "linkEventDefinition":
 				if element == nil {
 					continue
@@ -205,10 +205,10 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 				}
 
 				switch model := element.Model.(type) {
-				case IntermediateCatchEvent:
+				case CatchEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
-				case IntermediateThrowEvent:
+				case ThrowEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
 				}
@@ -247,7 +247,7 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 				case BoundaryEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
-				case IntermediateCatchEvent:
+				case CatchEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
 				case StartEvent:
@@ -351,16 +351,16 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 				case BoundaryEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
+				case CatchEvent:
+					model.EventDefinition = eventDefinition
+					element.Model = model
 				case EndEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
-				case IntermediateCatchEvent:
-					model.EventDefinition = eventDefinition
-					element.Model = model
-				case IntermediateThrowEvent:
-					model.EventDefinition = eventDefinition
-					element.Model = model
 				case StartEvent:
+					model.EventDefinition = eventDefinition
+					element.Model = model
+				case ThrowEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
 				}
@@ -393,7 +393,7 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 				case BoundaryEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
-				case IntermediateCatchEvent:
+				case CatchEvent:
 					model.EventDefinition = eventDefinition
 					element.Model = model
 				case StartEvent:
@@ -448,7 +448,7 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 				case BoundaryEvent:
 					model.EventDefinition.Timer = timer
 					element.Model = model
-				case IntermediateCatchEvent:
+				case CatchEvent:
 					model.EventDefinition.Timer = timer
 					element.Model = model
 				case StartEvent:

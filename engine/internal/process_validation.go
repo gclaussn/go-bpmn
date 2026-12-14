@@ -193,8 +193,7 @@ func validateProcess(bpmnElements []*model.Element) ([]engine.ErrorCause, error)
 		linkCatchMap := make(map[string]*model.Element, len(linkCatchEvents))
 
 		for _, linkCatchEvent := range linkCatchEvents {
-			intermediateCatchEvent := linkCatchEvent.Model.(model.IntermediateCatchEvent)
-			linkName := intermediateCatchEvent.EventDefinition.Link.Name
+			linkName := linkCatchEvent.Model.(model.CatchEvent).EventDefinition.Link.Name
 
 			if linkName == "" {
 				causes = append(causes, engine.ErrorCause{
@@ -218,8 +217,7 @@ func validateProcess(bpmnElements []*model.Element) ([]engine.ErrorCause, error)
 		}
 
 		for _, linkThrowEvent := range linkThrowEvents {
-			intermediateThrowEvent := linkThrowEvent.Model.(model.IntermediateThrowEvent)
-			linkName := intermediateThrowEvent.EventDefinition.Link.Name
+			linkName := linkThrowEvent.Model.(model.ThrowEvent).EventDefinition.Link.Name
 
 			if linkName == "" {
 				causes = append(causes, engine.ErrorCause{

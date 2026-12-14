@@ -75,6 +75,10 @@ type CallActivity struct {
 	MultiInstance *MultiInstance
 }
 
+type CatchEvent struct {
+	EventDefinition EventDefinition
+}
+
 type EndEvent struct {
 	EventDefinition EventDefinition
 }
@@ -85,14 +89,6 @@ type ExclusiveGateway struct {
 
 type InclusiveGateway struct {
 	Default string // Optional ID of a default sequence flow.
-}
-
-type IntermediateCatchEvent struct {
-	EventDefinition EventDefinition
-}
-
-type IntermediateThrowEvent struct {
-	EventDefinition EventDefinition
 }
 
 type Process struct {
@@ -110,6 +106,10 @@ type SubProcess struct {
 
 type Task struct {
 	MultiInstance *MultiInstance
+}
+
+type ThrowEvent struct {
+	EventDefinition EventDefinition
 }
 
 // related types

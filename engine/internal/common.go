@@ -63,7 +63,7 @@ func getEventDefinition(bpmnElement *model.Element) model.EventDefinition {
 		model.ElementMessageCatchEvent,
 		model.ElementSignalCatchEvent,
 		model.ElementTimerCatchEvent:
-		return bpmnElement.Model.(model.IntermediateCatchEvent).EventDefinition
+		return bpmnElement.Model.(model.CatchEvent).EventDefinition
 	case
 		model.ElementErrorEndEvent,
 		model.ElementEscalationEndEvent,
@@ -79,7 +79,7 @@ func getEventDefinition(bpmnElement *model.Element) model.EventDefinition {
 		model.ElementEscalationThrowEvent,
 		model.ElementMessageThrowEvent,
 		model.ElementSignalThrowEvent:
-		return bpmnElement.Model.(model.IntermediateThrowEvent).EventDefinition
+		return bpmnElement.Model.(model.ThrowEvent).EventDefinition
 	default:
 		return model.EventDefinition{}
 	}

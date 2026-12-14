@@ -299,7 +299,7 @@ func TestValidateProcess(t *testing.T) {
 
 			causes := mustValidateProcess(t, "event/link.bpmn", func(processElement *model.Element) {
 				linkCatchEventA := processElement.ChildById("linkCatchEventA")
-				linkCatchEventA.Model = model.IntermediateCatchEvent{
+				linkCatchEventA.Model = model.CatchEvent{
 					EventDefinition: model.EventDefinition{
 						Link: &model.Link{Name: ""},
 					},
@@ -317,7 +317,7 @@ func TestValidateProcess(t *testing.T) {
 
 			causes := mustValidateProcess(t, "event/link.bpmn", func(processElement *model.Element) {
 				linkCatchEventB := processElement.ChildById("linkCatchEventB")
-				linkCatchEventB.Model = model.IntermediateCatchEvent{
+				linkCatchEventB.Model = model.CatchEvent{
 					EventDefinition: model.EventDefinition{
 						Link: &model.Link{Name: "a"},
 					},
@@ -335,7 +335,7 @@ func TestValidateProcess(t *testing.T) {
 
 			causes := mustValidateProcess(t, "event/link.bpmn", func(processElement *model.Element) {
 				linkThrowEventA := processElement.ChildById("linkThrowEventA")
-				linkThrowEventA.Model = model.IntermediateThrowEvent{
+				linkThrowEventA.Model = model.ThrowEvent{
 					EventDefinition: model.EventDefinition{
 						Link: &model.Link{Name: ""},
 					},
@@ -353,7 +353,7 @@ func TestValidateProcess(t *testing.T) {
 
 			causes := mustValidateProcess(t, "event/link.bpmn", func(processElement *model.Element) {
 				linkThrowEventB := processElement.ChildById("linkThrowEventB")
-				linkThrowEventB.Model = model.IntermediateThrowEvent{
+				linkThrowEventB.Model = model.ThrowEvent{
 					EventDefinition: model.EventDefinition{
 						Link: &model.Link{Name: "c"},
 					},
@@ -373,7 +373,7 @@ func TestValidateProcess(t *testing.T) {
 				subProcess := processElement.ChildById("subProcess")
 
 				linkThrowEventB := subProcess.ChildById("linkThrowEventB")
-				linkThrowEventB.Model = model.IntermediateThrowEvent{
+				linkThrowEventB.Model = model.ThrowEvent{
 					EventDefinition: model.EventDefinition{
 						Link: &model.Link{Name: "a"},
 					},

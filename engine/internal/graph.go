@@ -88,17 +88,15 @@ func (g graph) continueExecution(scope *ElementInstanceEntity, execution *Elemen
 				return nil, err
 			}
 
-			intermediateThrowEvent := node.bpmnElement.Model.(model.IntermediateThrowEvent)
-			linkThrowName := intermediateThrowEvent.EventDefinition.Link.Name
+			throwName := node.bpmnElement.Model.(model.ThrowEvent).EventDefinition.Link.Name
 
 			linkCatchEvents := scopeNode.bpmnElement.ChildrenByType(model.ElementLinkCatchEvent)
 
 			executions := make([]*ElementInstanceEntity, 0, 1)
 			for _, linkCatchEvent := range linkCatchEvents {
-				intermediateCatchEvent := linkCatchEvent.Model.(model.IntermediateCatchEvent)
-				linkCatchName := intermediateCatchEvent.EventDefinition.Link.Name
+				catchName := linkCatchEvent.Model.(model.CatchEvent).EventDefinition.Link.Name
 
-				if linkThrowName == linkCatchName {
+				if throwName == catchName {
 					next, err := g.createExecutionAt(scope, linkCatchEvent.Id)
 					if err != nil {
 						return executions, err

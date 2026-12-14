@@ -386,9 +386,9 @@ func TestMessageCatchEventDefinition(t *testing.T) {
 
 	assert.Equal(ElementMessageCatchEvent, messageCatchEvent.Type)
 
-	intermediateCatchEvent := messageCatchEvent.Model.(IntermediateCatchEvent)
+	catchEvent := messageCatchEvent.Model.(CatchEvent)
 
-	eventDefinition := intermediateCatchEvent.EventDefinition
+	eventDefinition := catchEvent.EventDefinition
 	assert.Equal("messageCatchEventDefinition", eventDefinition.Id)
 	require.NotNil(eventDefinition.Message)
 
@@ -413,9 +413,9 @@ func TestSignalCatchEventDefinition(t *testing.T) {
 
 	assert.Equal(ElementSignalCatchEvent, signalCatchEvent.Type)
 
-	intermediateCatchEvent := signalCatchEvent.Model.(IntermediateCatchEvent)
+	catchEvent := signalCatchEvent.Model.(CatchEvent)
 
-	eventDefinition := intermediateCatchEvent.EventDefinition
+	eventDefinition := catchEvent.EventDefinition
 	assert.Equal("signalCatchEventDefinition", eventDefinition.Id)
 	require.NotNil(eventDefinition.Signal)
 
@@ -446,7 +446,7 @@ func TestTimerCatchEvent(t *testing.T) {
 	assert.Len(timerCatchEvent.Incoming, 1)
 	assert.Len(timerCatchEvent.Outgoing, 1)
 
-	eventDefinition := timerCatchEvent.Model.(IntermediateCatchEvent).EventDefinition
+	eventDefinition := timerCatchEvent.Model.(CatchEvent).EventDefinition
 	assert.Nil(eventDefinition.Timer)
 }
 
