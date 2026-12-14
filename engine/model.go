@@ -651,6 +651,7 @@ type Message struct {
 	CreatedBy      string    `json:"createdBy" validate:"required"`      // ID of the worker that sent the message.
 	ExpiresAt      time.Time `json:"expiresAt,omitzero"`                 // Point in time, when a message expires.
 	IsCorrelated   bool      `json:"correlated" validate:"required"`     // Indicates if a message is correlated.
+	IsExpired      bool      `json:"expired" validate:"required"`        // Indicates if a message is expired.
 	Name           string    `json:"name" validate:"required"`           // Message name.
 	UniqueKey      string    `json:"uniqueKey,omitempty"`                // Key that uniquely identifies a message.
 }

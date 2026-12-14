@@ -278,6 +278,7 @@ func (x messageEventTest) catch(t *testing.T) {
 		CreatedBy:      testWorkerId,
 		ExpiresAt:      time.Time{},
 		IsCorrelated:   true,
+		IsExpired:      false,
 		Name:           t.Name(),
 		UniqueKey:      "",
 	}, message)
@@ -301,6 +302,7 @@ func (x messageEventTest) catch(t *testing.T) {
 	assert.Len(messages, 1)
 	assert.NotZero(messages[0].ExpiresAt)
 	assert.True(messages[0].IsCorrelated)
+	assert.False(messages[0].IsExpired)
 }
 
 func (x messageEventTest) catchDefinition(t *testing.T) {
@@ -337,6 +339,7 @@ func (x messageEventTest) catchDefinition(t *testing.T) {
 		CreatedBy:      testWorkerId,
 		ExpiresAt:      time.Time{},
 		IsCorrelated:   true,
+		IsExpired:      false,
 		Name:           "catchMessageName",
 		UniqueKey:      "",
 	}, message)
@@ -356,6 +359,7 @@ func (x messageEventTest) catchDefinition(t *testing.T) {
 	assert.Len(messages, 1)
 	assert.NotZero(messages[0].ExpiresAt)
 	assert.True(messages[0].IsCorrelated)
+	assert.False(messages[0].IsExpired)
 }
 
 func (x messageEventTest) catchMessageSentBefore(t *testing.T) {
@@ -419,12 +423,18 @@ func (x messageEventTest) catchMessageSentBefore(t *testing.T) {
 	}
 
 	assert.Len(messages, 3)
+
 	assert.Zero(messages[0].ExpiresAt)
 	assert.True(messages[0].IsCorrelated)
+	assert.False(messages[0].IsExpired)
+
 	assert.NotZero(messages[1].ExpiresAt)
 	assert.False(messages[1].IsCorrelated)
+	assert.True(messages[1].IsExpired)
+
 	assert.NotZero(messages[2].ExpiresAt)
 	assert.False(messages[2].IsCorrelated)
+	assert.False(messages[2].IsExpired)
 
 	// when not correlated
 	messageCatchEvent2 := psAssert2.IsWaitingAt("messageCatchEvent")
@@ -442,12 +452,18 @@ func (x messageEventTest) catchMessageSentBefore(t *testing.T) {
 	}
 
 	assert.Len(messages, 3)
+
 	assert.Zero(messages[0].ExpiresAt)
 	assert.True(messages[0].IsCorrelated)
+	assert.False(messages[0].IsExpired)
+
 	assert.NotZero(messages[1].ExpiresAt)
 	assert.False(messages[1].IsCorrelated)
+	assert.True(messages[1].IsExpired)
+
 	assert.NotZero(messages[2].ExpiresAt)
 	assert.False(messages[2].IsCorrelated)
+	assert.False(messages[2].IsExpired)
 
 	// when correlated
 	messageCatchEvent3 := psAssert3.IsWaitingAt("messageCatchEvent")
@@ -467,12 +483,18 @@ func (x messageEventTest) catchMessageSentBefore(t *testing.T) {
 	}
 
 	assert.Len(messages, 3)
+
 	assert.Zero(messages[0].ExpiresAt)
 	assert.True(messages[0].IsCorrelated)
+	assert.False(messages[0].IsExpired)
+
 	assert.NotZero(messages[1].ExpiresAt)
 	assert.False(messages[1].IsCorrelated)
+	assert.True(messages[1].IsExpired)
+
 	assert.Zero(messages[2].ExpiresAt)
 	assert.True(messages[2].IsCorrelated)
+	assert.False(messages[2].IsExpired)
 }
 
 func (x messageEventTest) end(t *testing.T) {
@@ -529,8 +551,10 @@ func (x messageEventTest) start(t *testing.T) {
 	assert.Len(messages, 2)
 	assert.NotZero(messages[0].ExpiresAt)
 	assert.True(messages[0].IsCorrelated)
+	assert.False(messages[0].IsExpired)
 	assert.NotZero(messages[1].ExpiresAt)
 	assert.True(messages[1].IsCorrelated)
+	assert.False(messages[1].IsExpired)
 
 	// assert trigger event task
 	tasks := piAssert1.Tasks()
@@ -568,6 +592,7 @@ func (x messageEventTest) startSingleton(t *testing.T) {
 	// then
 	assert.Zero(message.ExpiresAt)
 	assert.True(message.IsCorrelated)
+	assert.False(message.IsExpired)
 
 	// when
 	completedTasks, failedTasks, err := x.e.ExecuteTasks(context.Background(), engine.ExecuteTasksCmd{
@@ -864,4 +889,5 @@ func (x messageEventTest) triggerEventTaskCancelation(t *testing.T) {
 
 	require.Len(messages, 1)
 	assert.NotZero(messages[0].ExpiresAt)
+	assert.False(messages[0].IsExpired)
 }

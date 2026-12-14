@@ -14,9 +14,9 @@ import (
 var messageTemplate string
 
 const (
-	allColumns                 = "id,correlationKey,createdAt,createdBy,expiresAt,correlated,name,uniqueKey"
+	allColumns                 = "id,correlationKey,createdAt,createdBy,expiresAt,correlated,expired,name,uniqueKey"
 	allSubscriptionColumns     = "id,partition,elementId,elementInstanceId,processId,processInstanceId,bpmnElementId,bpmnElementType,correlationKey,createdAt,createdBy,name"
-	defaultColumns             = "id,name,correlationKey,uniqueKey,correlated,createdAt,createdBy,expiresAt"
+	defaultColumns             = "id,name,correlationKey,uniqueKey,correlated,createdAt,expiresAt,expired"
 	defaultSubscriptionColumns = "id,partition,processInstanceId,bpmnElementId,name,correlationKey,createdAt"
 )
 
@@ -125,6 +125,7 @@ func newQueryCmd() *cobra.Command {
 					result.CreatedBy,
 					common.FormatTime(result.ExpiresAt),
 					strconv.FormatBool(result.IsCorrelated),
+					strconv.FormatBool(result.IsExpired),
 					result.Name,
 					result.UniqueKey,
 				})
