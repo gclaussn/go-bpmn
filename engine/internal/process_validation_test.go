@@ -294,6 +294,25 @@ func TestValidateProcess(t *testing.T) {
 	})
 
 	t.Run("link event", func(t *testing.T) {
+		t.Run("returns cause when link catch event has incoming sequence flow", func(t *testing.T) {
+			assert, require := assert.New(t), require.New(t)
+
+			causes := mustValidateProcess(t, "event/link.bpmn", func(processElement *model.Element) {
+				linkCatchEventA := processElement.ChildById("linkCatchEventA")
+				linkCatchEventA.Incoming = []*model.SequenceFlow{
+					{
+						Source: processElement.ChildById("linkCatchEventB"),
+						Target: linkCatchEventA,
+					},
+				}
+			})
+			require.Len(causes, 1)
+
+			assert.Equal("/linkTest/linkCatchEventA", causes[0].Pointer)
+			assert.NotEmpty(causes[0].Type)
+			assert.Equal("link catch event must have no incoming sequence flow", causes[0].Detail)
+		})
+
 		t.Run("returns cause when link catch name is empty", func(t *testing.T) {
 			assert, require := assert.New(t), require.New(t)
 
@@ -328,6 +347,25 @@ func TestValidateProcess(t *testing.T) {
 			assert.Equal("/linkTest/linkCatchEventB", causes[0].Pointer)
 			assert.NotEmpty(causes[0].Type)
 			assert.Equal("link name a must be unique", causes[0].Detail)
+		})
+
+		t.Run("returns cause when link throw event has outgoing sequence flow", func(t *testing.T) {
+			assert, require := assert.New(t), require.New(t)
+
+			causes := mustValidateProcess(t, "event/link.bpmn", func(processElement *model.Element) {
+				linkThrowEventA := processElement.ChildById("linkThrowEventA")
+				linkThrowEventA.Outgoing = []*model.SequenceFlow{
+					{
+						Source: linkThrowEventA,
+						Target: processElement.ChildById("linkThrowEventB"),
+					},
+				}
+			})
+			require.Len(causes, 1)
+
+			assert.Equal("/linkTest/linkThrowEventA", causes[0].Pointer)
+			assert.NotEmpty(causes[0].Type)
+			assert.Equal("link throw event must have no outgoing sequence flow", causes[0].Detail)
 		})
 
 		t.Run("returns cause when link throw name is empty", func(t *testing.T) {

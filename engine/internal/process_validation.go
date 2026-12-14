@@ -193,8 +193,15 @@ func validateProcess(bpmnElements []*model.Element) ([]engine.ErrorCause, error)
 		linkCatchMap := make(map[string]*model.Element, len(linkCatchEvents))
 
 		for _, linkCatchEvent := range linkCatchEvents {
-			linkName := linkCatchEvent.Model.(model.CatchEvent).EventDefinition.Link.Name
+			if len(linkCatchEvent.Incoming) != 0 {
+				causes = append(causes, engine.ErrorCause{
+					Pointer: elementPointer(linkCatchEvent),
+					Type:    "element",
+					Detail:  "link catch event must have no incoming sequence flow",
+				})
+			}
 
+			linkName := linkCatchEvent.Model.(model.CatchEvent).EventDefinition.Link.Name
 			if linkName == "" {
 				causes = append(causes, engine.ErrorCause{
 					Pointer: elementPointer(linkCatchEvent),
@@ -217,8 +224,15 @@ func validateProcess(bpmnElements []*model.Element) ([]engine.ErrorCause, error)
 		}
 
 		for _, linkThrowEvent := range linkThrowEvents {
-			linkName := linkThrowEvent.Model.(model.ThrowEvent).EventDefinition.Link.Name
+			if len(linkThrowEvent.Outgoing) != 0 {
+				causes = append(causes, engine.ErrorCause{
+					Pointer: elementPointer(linkThrowEvent),
+					Type:    "element",
+					Detail:  "link throw event must have no outgoing sequence flow",
+				})
+			}
 
+			linkName := linkThrowEvent.Model.(model.ThrowEvent).EventDefinition.Link.Name
 			if linkName == "" {
 				causes = append(causes, engine.ErrorCause{
 					Pointer: elementPointer(linkThrowEvent),
