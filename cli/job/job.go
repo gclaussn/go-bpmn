@@ -48,6 +48,7 @@ func newCompleteCmd() *cobra.Command {
 
 	c.AddCommand(
 		newCallProcessCmd(),
+		newEndMultiInstanceCmd(),
 		newEvaluateExclusiveGatewayCmd(),
 		newEvaluateInclusiveGatewayCmd(),
 		newExecuteCmd(),
@@ -57,6 +58,7 @@ func newCompleteCmd() *cobra.Command {
 		newSetMessageCorrelationKeyCmd(),
 		newSetSignalNameCmd(),
 		newSetTimerCmd(),
+		newStartMultiInstanceCmd(),
 		newSubscribeMessageCmd(),
 		newSubscribeSignalCmd(),
 	)
