@@ -567,6 +567,17 @@ type IncidentCriteria struct {
 	TaskId            int32 `json:"taskId,omitempty"`            // Task filter.
 }
 
+// Info provides engine related information.
+type Info struct {
+	EngineId        string    `json:"engineId" validate:"required"`        // ID of the engine.
+	EngineStartTime time.Time `json:"engineStartTime" validate:"required"` // The engine's start time.
+	EngineTime      time.Time `json:"engineTime" validate:"required"`      // The engine's current time.
+	SystemTime      time.Time `json:"systemTime" validate:"required"`      // The system's current time.
+	Version         string    `json:"version" validate:"required"`         // Software version.
+
+	ProcessCache *ProcessCacheInfo `json:"processCache,omitempty"` // Information about the engine's process cache.
+}
+
 // Job is a unit of work related to an element instance, which must be locked, executed and completed by a worker.
 type Job struct {
 	Partition Partition `json:"partition" validate:"required"` // Job partition.
@@ -718,6 +729,12 @@ type Process struct {
 
 func (v Process) String() string {
 	return fmt.Sprintf("%d:%s:%s", v.Id, v.BpmnProcessId, v.Version)
+}
+
+// ProcessCacheInfo provides information about a process cache.
+type ProcessCacheInfo struct {
+	Capacity int `json:"capacity" validate:"required"` // Configured cache capacity.
+	Size     int `json:"size" validate:"required"`     // Current cache size.
 }
 
 // ProcessCriteria specifies a process query.

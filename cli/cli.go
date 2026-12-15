@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	_ "embed"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -31,6 +32,9 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
+
+//go:embed info.tpl
+var infoTemplate string
 
 const (
 	envLookupAllowed = "envLookupAllowed" // flag level annotation that allows an environment variable lookup
@@ -157,6 +161,7 @@ func newRootCmd(cli *Cli) *cobra.Command {
 		user_task.NewCmd(),
 		variable.NewCmd(),
 
+		newGetInfoCmd(),
 		newSetTimeCmd(),
 		newVersionCmd(cli),
 	)
@@ -170,6 +175,36 @@ func newRootCmd(cli *Cli) *cobra.Command {
 
 	c.PersistentFlags().BoolP("help", "h", false, "")
 	c.PersistentFlags().Lookup("help").Hidden = true
+
+	return &c
+}
+
+func newGetInfoCmd() *cobra.Command {
+	var (
+		cmd engine.GetInfoCmd
+
+		formatter common.Formatter
+	)
+
+	c := cobra.Command{
+		Use:         "info",
+		Short:       "Gets information about an engine",
+		Annotations: common.AnnotationEngineMap,
+		RunE: func(c *cobra.Command, _ []string) error {
+			e := common.GetEngine(c)
+
+			info, err := e.GetInfo(context.Background(), cmd)
+			if err != nil {
+				return err
+			}
+
+			return formatter.Format(c, info, infoTemplate)
+		},
+	}
+
+	c.Flags().BoolVar(&cmd.IncludeProcessCache, "include-process-cache", false, "Determines if process cache information is returned")
+
+	formatter.Flag(&c)
 
 	return &c
 }

@@ -110,6 +110,12 @@ type GetElementVariablesCmd struct {
 	Names []string `json:"-"`
 }
 
+// GetInfoCmd is a command to get information about an engine.
+type GetInfoCmd struct {
+	// Determines if process cache information is returned.
+	IncludeProcessCache bool `json:"-"`
+}
+
 // GetProcessVariablesCmd is used to get variables of a specific process instance.
 type GetProcessVariablesCmd struct {
 	// Process instance partition.

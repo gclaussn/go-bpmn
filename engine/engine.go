@@ -42,6 +42,9 @@ type Engine interface {
 	// GetElementVariables gets variables of an active or ended element instance.
 	GetElementVariables(context.Context, GetElementVariablesCmd) ([]ElementVariable, error)
 
+	// GetInfo gets information about an engine.
+	GetInfo(context.Context, GetInfoCmd) (Info, error)
+
 	// GetProcessVariables gets variables of an active or ended process instance.
 	GetProcessVariables(context.Context, GetProcessVariablesCmd) ([]ProcessVariable, error)
 
@@ -144,6 +147,7 @@ type Options struct {
 	TaskExecutorInterval   time.Duration // Interval between execution of due tasks.
 	TaskExecutorLimit      int           // Maximum number of due tasks to lock and execute at once.
 	TaskRetryLimit         int           // Maximum number of task retries.
+	Version                string        // Software version.
 
 	OnTaskExecutionFailure func(Task, error) // Called when an engine failed to execute a locked task.
 	OnTaskLockFailure      func(error)       // Called when an engine failed to lock tasks.

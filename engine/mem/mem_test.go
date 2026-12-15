@@ -9,13 +9,34 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestSetTime(t *testing.T) {
+func TestGetInfo(t *testing.T) {
 	assert := assert.New(t)
 
 	e := mustCreateEngine(t)
 	defer e.Shutdown()
 
+	info, err := e.GetInfo(context.Background(), engine.GetInfoCmd{
+		IncludeProcessCache: true,
+	})
+	assert.NoError(err)
+
+	assert.Equal(engine.DefaultEngineId, info.EngineId)
+	assert.NotZero(info.EngineStartTime)
+	assert.NotZero(info.EngineTime)
+	assert.Equal(info.EngineTime, info.SystemTime)
+	assert.Equal("test-version", info.Version)
+	assert.NotNil(info.ProcessCache)
+	assert.NotEmpty(info.ProcessCache.Capacity)
+	assert.Equal(0, info.ProcessCache.Size)
+}
+
+func TestSetTime(t *testing.T) {
+	e := mustCreateEngine(t)
+	defer e.Shutdown()
+
 	t.Run("returns error when time is before engine time", func(t *testing.T) {
+		assert := assert.New(t)
+
 		// given
 		newTime := time.Now().Add(time.Second * -1)
 
@@ -30,6 +51,8 @@ func TestSetTime(t *testing.T) {
 	})
 
 	t.Run("returns error when no time, time cycle or time duration is specified", func(t *testing.T) {
+		assert := assert.New(t)
+
 		_, _, err := e.SetTime(context.Background(), engine.SetTimeCmd{})
 		assert.IsTypef(engine.Error{}, err, "expected engine error")
 
@@ -38,6 +61,8 @@ func TestSetTime(t *testing.T) {
 	})
 
 	t.Run("set time", func(t *testing.T) {
+		assert := assert.New(t)
+
 		// given
 		newTime := time.Now().Add(time.Hour)
 
@@ -60,6 +85,8 @@ func TestSetTime(t *testing.T) {
 	})
 
 	t.Run("set time cycle", func(t *testing.T) {
+		assert := assert.New(t)
+
 		// given
 		cmd := engine.SetTimeCmd{TimeCycle: "0 * * * *"}
 
@@ -80,6 +107,8 @@ func TestSetTime(t *testing.T) {
 	})
 
 	t.Run("set time duration", func(t *testing.T) {
+		assert := assert.New(t)
+
 		// given
 		cmd := engine.SetTimeCmd{TimeDuration: "PT1H"}
 

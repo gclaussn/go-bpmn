@@ -47,10 +47,12 @@ const (
 
 	PathVariablesQuery = "/variables/query"
 
+	PathInfo      = "/info"
 	PathReadiness = "/readiness"
 	PathTime      = "/time"
 
 	QueryExcludeParentVariables = "excludeParentVariables"
+	QueryIncludeProcessCache    = "includeProcessCache"
 	QueryLimit                  = "limit"
 	QueryNames                  = "names"
 	QueryOffset                 = "offset"

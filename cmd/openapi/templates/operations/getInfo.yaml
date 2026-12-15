@@ -1,0 +1,29 @@
+tags:
+  - Other
+summary: Get info
+description: >
+  Gets information about an engine.
+parameters:
+  - in: query
+    name: includeProcessCache
+    description: >
+      Determines if process cache information is returned.
+    schema:
+      type: boolean
+      default: false
+responses:
+  "200":
+    description: OK
+    content:
+      application/json:
+        schema:
+          $ref: "#/components/schemas/Info"
+        example:
+          engineId: default-engine
+          engineStartTime: "2026-12-14T17:35:17.592Z"
+          engineTime: "2026-12-14T18:50:26.278Z"
+          systemTime: "2026-12-14T17:50:26.278Z"
+          version: v0.6.0
+          processCache:
+            capacity: 100
+            size: 46

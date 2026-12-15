@@ -203,6 +203,29 @@ func (c *client) GetElementVariables(ctx context.Context, cmd engine.GetElementV
 	return resBody.Variables, nil
 }
 
+func (c *client) GetInfo(ctx context.Context, cmd engine.GetInfoCmd) (engine.Info, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.options.Timeout)
+	defer cancel()
+
+	path := common.PathInfo
+	if cmd.IncludeProcessCache {
+		var queryBuilder strings.Builder
+		queryBuilder.WriteRune('?')
+		queryBuilder.WriteString(common.QueryIncludeProcessCache)
+		queryBuilder.WriteRune('=')
+		queryBuilder.WriteString(strconv.FormatBool(cmd.IncludeProcessCache))
+
+		path += queryBuilder.String()
+	}
+
+	var info engine.Info
+	if err := c.doGet(ctx, path, &info); err != nil {
+		return engine.Info{}, err
+	}
+
+	return info, nil
+}
+
 func (c *client) GetProcessVariables(ctx context.Context, cmd engine.GetProcessVariablesCmd) ([]engine.ProcessVariable, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.options.Timeout)
 	defer cancel()

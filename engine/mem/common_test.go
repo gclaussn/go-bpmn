@@ -12,7 +12,9 @@ import (
 const testWorkerId = "test-worker"
 
 func mustCreateEngine(t *testing.T) engine.Engine {
-	e, err := New()
+	e, err := New(func(o *Options) {
+		o.Version = "test-version"
+	})
 	if err != nil {
 		t.Fatalf("failed to create engine: %v", err)
 	}

@@ -124,6 +124,7 @@ func NewMux(e engine.Engine, setTimeEnabled bool) *http.ServeMux {
 
 	mux.HandleFunc("POST "+common.PathVariablesQuery, h.queryVariables)
 
+	mux.HandleFunc("GET "+common.PathInfo, h.getInfo)
 	mux.HandleFunc("PATCH "+common.PathTime, h.setTime)
 	// operations:end
 
@@ -368,6 +369,27 @@ func (h handler) getElementVariables(w http.ResponseWriter, r *http.Request) {
 	}
 
 	encodeJSONResponseBody(w, r, resBody, http.StatusOK)
+}
+
+func (h handler) getInfo(w http.ResponseWriter, r *http.Request) {
+	queryValues := r.URL.Query()
+
+	var includeProcessCache bool
+	if values, ok := queryValues[common.QueryIncludeProcessCache]; ok {
+		for _, v := range values {
+			includeProcessCache, _ = strconv.ParseBool(v)
+		}
+	}
+
+	info, err := h.e.GetInfo(r.Context(), engine.GetInfoCmd{
+		IncludeProcessCache: includeProcessCache,
+	})
+	if err != nil {
+		encodeJSONProblemResponseBody(w, r, err)
+		return
+	}
+
+	encodeJSONResponseBody(w, r, info, http.StatusOK)
 }
 
 func (h handler) getProcessVariables(w http.ResponseWriter, r *http.Request) {

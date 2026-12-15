@@ -18,9 +18,9 @@ import (
 )
 
 func TestClientServer(t *testing.T) {
-	assert := assert.New(t)
-
-	e, _ := mem.New()
+	e, _ := mem.New(func(o *mem.Options) {
+		o.Version = "test-version"
+	})
 	defer e.Shutdown()
 
 	s, err := server.New(e, func(o *server.Options) {
@@ -65,7 +65,27 @@ func TestClientServer(t *testing.T) {
 		t.Fatalf("failed to create process: %v", err)
 	}
 
+	t.Run("get info", func(t *testing.T) {
+		assert := assert.New(t)
+
+		info, err := client.GetInfo(context.Background(), engine.GetInfoCmd{
+			IncludeProcessCache: true,
+		})
+		assert.NoError(err)
+
+		assert.Equal(engine.DefaultEngineId, info.EngineId)
+		assert.NotZero(info.EngineStartTime)
+		assert.NotZero(info.EngineTime)
+		assert.Equal(info.EngineTime, info.SystemTime)
+		assert.Equal("test-version", info.Version)
+		assert.NotNil(info.ProcessCache)
+		assert.NotEmpty(info.ProcessCache.Capacity)
+		assert.Equal(1, info.ProcessCache.Size)
+	})
+
 	t.Run("create process", func(t *testing.T) {
+		assert := assert.New(t)
+
 		// then
 		assert.Equal(engine.Process{
 			Id: 1,
@@ -84,6 +104,8 @@ func TestClientServer(t *testing.T) {
 	})
 
 	t.Run("create process with empty command returns 400", func(t *testing.T) {
+		assert := assert.New(t)
+
 		// when
 		_, err := client.CreateProcess(context.Background(), engine.CreateProcessCmd{})
 
@@ -99,6 +121,8 @@ func TestClientServer(t *testing.T) {
 	})
 
 	t.Run("query processes", func(t *testing.T) {
+		assert := assert.New(t)
+
 		// when
 		results, err := client.CreateQuery().QueryProcesses(context.Background(), engine.ProcessCriteria{})
 		if err != nil {
@@ -122,6 +146,8 @@ func TestClientServer(t *testing.T) {
 	})
 
 	t.Run("query elements", func(t *testing.T) {
+		assert := assert.New(t)
+
 		// when
 		results, err := client.CreateQuery().QueryElements(context.Background(), engine.ElementCriteria{})
 		if err != nil {
@@ -142,6 +168,8 @@ func TestClientServer(t *testing.T) {
 	})
 
 	t.Run("get BPMN XML", func(t *testing.T) {
+		assert := assert.New(t)
+
 		// when
 		bpmnXml, err := client.GetBpmnXml(context.Background(), engine.GetBpmnXmlCmd{ProcessId: process.Id})
 		if err != nil {
@@ -153,6 +181,8 @@ func TestClientServer(t *testing.T) {
 	})
 
 	t.Run("get BPMN XML of not existing process returns 404", func(t *testing.T) {
+		assert := assert.New(t)
+
 		// when
 		bpmnXml, err := client.GetBpmnXml(context.Background(), engine.GetBpmnXmlCmd{ProcessId: 1_000_000})
 
@@ -167,6 +197,8 @@ func TestClientServer(t *testing.T) {
 	})
 
 	t.Run("send signal", func(t *testing.T) {
+		assert := assert.New(t)
+
 		cmd := engine.SendSignalCmd{
 			Name:     "test-signal",
 			WorkerId: "test",

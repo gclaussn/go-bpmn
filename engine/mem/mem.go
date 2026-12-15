@@ -12,6 +12,8 @@ import (
 )
 
 func New(customizers ...func(*Options)) (engine.Engine, error) {
+	now := time.Now()
+
 	options := NewOptions()
 	for _, customizer := range customizers {
 		customizer(&options)
@@ -27,6 +29,8 @@ func New(customizers ...func(*Options)) (engine.Engine, error) {
 		options: options,
 
 		ctx: ctx,
+
+		startTime: now.UTC().Truncate(time.Millisecond),
 	}
 
 	if options.TaskExecutorEnabled {
@@ -78,6 +82,8 @@ type memEngine struct {
 
 	offset       time.Duration
 	taskExecutor *internal.TaskExecutor
+
+	startTime time.Time // needed for GetInfo
 }
 
 func (e *memEngine) CompleteJob(_ context.Context, cmd engine.CompleteJobCmd) (engine.Job, error) {
@@ -139,6 +145,29 @@ func (e *memEngine) GetBpmnXml(_ context.Context, cmd engine.GetBpmnXmlCmd) (str
 func (e *memEngine) GetElementVariables(_ context.Context, cmd engine.GetElementVariablesCmd) ([]engine.ElementVariable, error) {
 	defer e.unlock()
 	return internal.GetElementVariables(e.rlock(), cmd)
+}
+
+func (e *memEngine) GetInfo(_ context.Context, cmd engine.GetInfoCmd) (engine.Info, error) {
+	systemTime := time.Now().UTC().Truncate(time.Millisecond)
+	engineTime := systemTime.Add(e.offset)
+
+	var processCache *engine.ProcessCacheInfo
+	if cmd.IncludeProcessCache {
+		processCache = &engine.ProcessCacheInfo{
+			Capacity: e.options.ProcessCacheCapacity,
+			Size:     e.ctx.processCache.Size(),
+		}
+	}
+
+	return engine.Info{
+		EngineId:        e.options.EngineId,
+		EngineStartTime: e.startTime,
+		EngineTime:      engineTime,
+		SystemTime:      systemTime,
+		Version:         e.options.Version,
+
+		ProcessCache: processCache,
+	}, nil
 }
 
 func (e *memEngine) GetProcessVariables(_ context.Context, cmd engine.GetProcessVariablesCmd) ([]engine.ProcessVariable, error) {

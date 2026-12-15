@@ -46,6 +46,7 @@ func mustCreateEngine(t *testing.T, customizers ...func(*Options)) engine.Engine
 
 	customizers = append(customizers, func(o *Options) {
 		o.TaskExecutorEnabled = false
+		o.Version = "test-version"
 	})
 
 	e, err := New(databaseUrl, customizers...)

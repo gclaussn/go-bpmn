@@ -13,6 +13,8 @@ import (
 )
 
 func New(databaseUrl string, customizers ...func(*Options)) (engine.Engine, error) {
+	now := time.Now()
+
 	if databaseUrl == "" {
 		return nil, errors.New("database URL is empty")
 	}
@@ -69,6 +71,9 @@ func New(databaseUrl string, customizers ...func(*Options)) (engine.Engine, erro
 
 		pgCtxPool: pgCtxPool,
 		pgPool:    pgPool,
+
+		startTime:    now.UTC().Truncate(time.Millisecond),
+		processCache: processCache,
 	}
 
 	if err := pgEngine.migrateAndPrepareDatabase(); err != nil {
@@ -138,6 +143,9 @@ type pgEngine struct {
 
 	setTimeMutex sync.Mutex    // used to call SetTime exclusively
 	offset       time.Duration // engine time offset
+
+	startTime    time.Time              // needed for GetInfo
+	processCache *internal.ProcessCache // needed for GetInfo
 }
 
 func (e *pgEngine) migrateAndPrepareDatabase() error {
@@ -338,6 +346,29 @@ func (e *pgEngine) GetElementVariables(ctx context.Context, cmd engine.GetElemen
 	defer cancel()
 	variables, err := internal.GetElementVariables(pgCtx, cmd)
 	return variables, e.release(pgCtx, err)
+}
+
+func (e *pgEngine) GetInfo(_ context.Context, cmd engine.GetInfoCmd) (engine.Info, error) {
+	systemTime := time.Now().UTC().Truncate(time.Millisecond)
+	engineTime := systemTime.Add(e.offset)
+
+	var processCache *engine.ProcessCacheInfo
+	if cmd.IncludeProcessCache {
+		processCache = &engine.ProcessCacheInfo{
+			Capacity: e.options.ProcessCacheCapacity,
+			Size:     e.processCache.Size(),
+		}
+	}
+
+	return engine.Info{
+		EngineId:        e.options.EngineId,
+		EngineStartTime: e.startTime,
+		EngineTime:      engineTime,
+		SystemTime:      systemTime,
+		Version:         e.options.Version,
+
+		ProcessCache: processCache,
+	}, nil
 }
 
 func (e *pgEngine) GetProcessVariables(ctx context.Context, cmd engine.GetProcessVariablesCmd) ([]engine.ProcessVariable, error) {
