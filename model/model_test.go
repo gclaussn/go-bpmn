@@ -397,6 +397,30 @@ func TestMessageCatchEventDefinition(t *testing.T) {
 	assert.Equal("catchMessageName", message.Name)
 }
 
+func TestReceiveTaskDefinition(t *testing.T) {
+	assert, require := assert.New(t), require.New(t)
+
+	// when
+	model := mustCreateModel(t, "receive-task/definition.bpmn")
+
+	// then
+	processElement := model.ProcessById("receiveTaskDefinitionTest")
+	require.NotNil(processElement)
+	assert.Len(processElement.Children, 3)
+
+	receiveTask := processElement.ChildById("receiveTask")
+	require.NotNil(receiveTask)
+
+	assert.Equal(ElementReceiveTask, receiveTask.Type)
+
+	task := receiveTask.Model.(Task)
+	require.NotNil(task.Message)
+
+	message := task.Message
+	assert.Equal("receiveTaskMessage", message.Id)
+	assert.Equal("receiveTaskMessageName", message.Name)
+}
+
 func TestSignalCatchEventDefinition(t *testing.T) {
 	assert, require := assert.New(t), require.New(t)
 

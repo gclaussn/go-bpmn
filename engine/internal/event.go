@@ -194,7 +194,7 @@ func (t TriggerEventTask) Execute(ctx Context, task *TaskEntity) error {
 		return ec.triggerEscalationThrowEvent(ctx)
 	case model.ElementMessageBoundaryEvent:
 		return ec.triggerMessageBoundaryEvent(ctx, t.MessageId, interrupting)
-	case model.ElementMessageCatchEvent:
+	case model.ElementMessageCatchEvent, model.ElementReceiveTask:
 		return ec.triggerMessageCatchEvent(ctx, t.MessageId)
 	case model.ElementMessageStartEvent:
 		expireMessage := !t.Timer.IsZero()
@@ -432,7 +432,7 @@ func (ec *executionContext) startBoundaryEvent(ctx Context, interrupting bool) (
 		}
 
 		switch execution.BpmnElementType {
-		case model.ElementMessageBoundaryEvent, model.ElementMessageCatchEvent:
+		case model.ElementMessageBoundaryEvent, model.ElementMessageCatchEvent, model.ElementReceiveTask:
 			messageSubscriptionIds = append(messageSubscriptionIds, execution.Id)
 		case model.ElementSignalBoundaryEvent, model.ElementSignalCatchEvent:
 			signalSubscriptionIds = append(signalSubscriptionIds, execution.Id)

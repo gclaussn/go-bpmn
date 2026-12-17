@@ -370,7 +370,8 @@ func CreateProcess(ctx Context, cmd engine.CreateProcessCmd) (engine.Process, er
 			model.ElementMessageCatchEvent,
 			model.ElementMessageEndEvent,
 			model.ElementMessageStartEvent,
-			model.ElementMessageThrowEvent:
+			model.ElementMessageThrowEvent,
+			model.ElementReceiveTask:
 			messageEvents = append(messageEvents, bpmnElement)
 		case
 			model.ElementSignalBoundaryEvent,

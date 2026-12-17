@@ -1,0 +1,16 @@
+<definitions id="test">
+  <process id="receiveTaskStartEndTest" isExecutable="true">
+    <startEvent id="startEvent">
+      <outgoing>f1</outgoing>
+    </startEvent>
+    <sequenceFlow id="f1" sourceRef="startEvent" targetRef="receiveTask" />
+    <receiveTask id="receiveTask">
+      <incoming>f1</incoming>
+      <outgoing>f2</outgoing>
+    </receiveTask>
+    <sequenceFlow id="f2" sourceRef="receiveTask" targetRef="endEvent" />
+    <endEvent id="endEvent">
+      <incoming>f2</incoming>
+    </endEvent>
+  </process>
+</definitions>

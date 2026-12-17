@@ -91,6 +91,7 @@ func getMultiInstance(bpmnElement *model.Element) *model.MultiInstance {
 	switch bpmnElement.Type {
 	case
 		model.ElementBusinessRuleTask,
+		model.ElementReceiveTask,
 		model.ElementScriptTask,
 		model.ElementSendTask,
 		model.ElementServiceTask,
@@ -139,6 +140,7 @@ func isTaskOrScope(elementType model.ElementType) bool {
 	case
 		model.ElementBusinessRuleTask,
 		model.ElementCallActivity,
+		model.ElementReceiveTask,
 		model.ElementScriptTask,
 		model.ElementSendTask,
 		model.ElementServiceTask,

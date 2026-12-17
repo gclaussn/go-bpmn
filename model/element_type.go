@@ -29,6 +29,7 @@ const (
 	ElementNoneThrowEvent
 	ElementParallelGateway
 	ElementProcess
+	ElementReceiveTask
 	ElementScriptTask
 	ElementSendTask
 	ElementServiceTask
@@ -93,6 +94,8 @@ func MapElementType(s string) ElementType {
 		return ElementParallelGateway
 	case "PROCESS":
 		return ElementProcess
+	case "RECEIVE_TASK":
+		return ElementReceiveTask
 	case "SCRIPT_TASK":
 		return ElementScriptTask
 	case "SEND_TASK":
@@ -178,6 +181,8 @@ func (v ElementType) String() string {
 		return "PARALLEL_GATEWAY"
 	case ElementProcess:
 		return "PROCESS"
+	case ElementReceiveTask:
+		return "RECEIVE_TASK"
 	case ElementScriptTask:
 		return "SCRIPT_TASK"
 	case ElementSendTask:

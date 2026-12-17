@@ -106,6 +106,8 @@ type SubProcess struct {
 
 type Task struct {
 	MultiInstance *MultiInstance
+
+	Message *Message // Optional message of a receive task.
 }
 
 type ThrowEvent struct {

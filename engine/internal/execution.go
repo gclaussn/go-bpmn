@@ -170,6 +170,20 @@ func (ec *executionContext) continueExecutions(ctx Context) error {
 			} else if execution.State == engine.InstanceStarted {
 				jobType = engine.JobExecute
 			}
+		case model.ElementReceiveTask:
+			if execution.IsMultiInstance {
+				if execution.State == engine.InstanceCreated {
+					jobType = engine.JobStartMultiInstance
+				} else {
+					jobType = engine.JobEndMultiInstance
+				}
+			} else if execution.prev == nil { // when sequential multi-instance is started, create job only for first sequential
+				if node.eventDefinition == nil {
+					jobType = engine.JobSubscribeMessage
+				} else {
+					jobType = engine.JobSetMessageCorrelationKey
+				}
+			}
 		case model.ElementUserTask:
 			if execution.IsMultiInstance {
 				if execution.State == engine.InstanceCreated {
@@ -623,7 +637,11 @@ func (ec *executionContext) handleJob(ctx Context, job *JobEntity, cmd engine.Co
 		continueExecution = false
 		err = ec.startMultiInstance(ctx, job, jobCompletion)
 	case engine.JobSubscribeMessage, engine.JobSetMessageCorrelationKey:
-		err = ec.subscribeMessage(ctx, job, jobCompletion)
+		if job.BpmnElementType == model.ElementReceiveTask {
+			continueExecution, err = ec.subscribeMessageWhenReceiveTask(ctx, job, jobCompletion, cmd.RetryTimer)
+		} else {
+			err = ec.subscribeMessage(ctx, job, jobCompletion)
+		}
 	case engine.JobSubscribeSignal:
 		err = ec.subscribeSignal(ctx, job, jobCompletion)
 	}

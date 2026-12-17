@@ -195,7 +195,7 @@ func (g graph) continueExecution(scope *ElementInstanceEntity, execution *Elemen
 				executions[i] = &attached
 			}
 
-			if executionCount == 0 {
+			if executionCount == 0 && execution.BpmnElementType != model.ElementReceiveTask {
 				execution.State = engine.InstanceStarted
 			} else {
 				execution.ExecutionCount = executionCount
@@ -646,7 +646,9 @@ func (n node) nextState(scope *ElementInstanceEntity, execution *ElementInstance
 
 	if isTaskOrScope(execution.BpmnElementType) || execution.BpmnElementType == model.ElementEventBasedGateway {
 		if n.isMultiInstance { // multi-instance activity
-			if execution.State == engine.InstanceCreated {
+			if execution.BpmnElementType == model.ElementReceiveTask && !execution.Context.Valid {
+				return engine.InstanceCreated
+			} else if execution.State == engine.InstanceCreated {
 				return engine.InstanceStarted // next sequential
 			} else if execution.prev == nil {
 				return engine.InstanceStarted // parallel or first sequential

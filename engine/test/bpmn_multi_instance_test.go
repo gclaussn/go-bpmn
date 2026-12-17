@@ -292,6 +292,77 @@ func (x multiInstanceTest) parallelCallActivityEscalationBoundary(t *testing.T) 
 	children[2].IsTerminated()
 }
 
+func (x multiInstanceTest) parallelReceiveTask(t *testing.T) {
+	require := require.New(t)
+
+	process := mustCreateProcess(t, x.e, "multi-instance/parallel-receive-task.bpmn", "parallelReceiveTaskTest")
+
+	piAssert, psAssert := mustCreateProcessInstance(t, x.e, process)
+
+	require.Len(piAssert.ElementInstances(), 3)
+
+	receiveTask := psAssert.IsWaitingAt("receiveTask")
+
+	receiveTask.HasState(engine.InstanceCreated)
+	receiveTask.HasJob(engine.JobStartMultiInstance)
+	receiveTask.CompleteJob(engine.CompleteJobCmd{
+		Completion: &engine.JobCompletion{
+			MultiInstance: &engine.MultiInstance{
+				LoopCardinality: 3,
+			},
+		},
+	})
+
+	receiveTask.HasState(engine.InstanceStarted)
+
+	require.Len(piAssert.ElementInstances(), 6)
+
+	children := receiveTask.Children()
+	require.Len(children, 3)
+
+	for _, child := range children {
+		child.HasState(engine.InstanceCreated)
+	}
+
+	for _, child := range children {
+		child.HasJob(engine.JobSubscribeMessage)
+		child.CompleteJob(engine.CompleteJobCmd{
+			Completion: &engine.JobCompletion{
+				MessageCorrelationKey: "ck",
+				MessageName:           t.Name(),
+			},
+		})
+
+		child.HasState(engine.InstanceStarted)
+	}
+
+	for _, child := range children {
+		_, err := x.e.SendMessage(context.Background(), engine.SendMessageCmd{
+			CorrelationKey: "ck",
+			Name:           t.Name(),
+			WorkerId:       testWorkerId,
+		})
+		if err != nil {
+			t.Fatalf("failed to send message: %v", err)
+		}
+
+		child.HasTask(engine.TaskTriggerEvent)
+		child.ExecuteTask()
+
+		child.HasState(engine.InstanceCompleted)
+	}
+
+	receiveTask.HasState(engine.InstanceStarted)
+	receiveTask.HasJob(engine.JobEndMultiInstance)
+	receiveTask.CompleteJob()
+
+	piAssert.IsCompleted()
+
+	require.Len(piAssert.ElementInstances(), 7)
+	require.Len(piAssert.Jobs(), 5)
+	require.Len(piAssert.Tasks(), 3)
+}
+
 func (x multiInstanceTest) parallelServiceTask(t *testing.T) {
 	require := require.New(t)
 
@@ -945,6 +1016,85 @@ func (x multiInstanceTest) sequentialCallActivityMessageSubscriptionCancelation(
 	}
 
 	require.Len(messageSubscriptions, 0)
+}
+
+func (x multiInstanceTest) sequentialReceiveTask(t *testing.T) {
+	require := require.New(t)
+
+	process := mustCreateProcess(t, x.e, "multi-instance/sequential-receive-task.bpmn", "sequentialReceiveTaskTest")
+
+	piAssert, psAssert := mustCreateProcessInstance(t, x.e, process)
+
+	require.Len(piAssert.ElementInstances(), 3)
+
+	receiveTask := psAssert.IsWaitingAt("receiveTask")
+
+	receiveTask.HasState(engine.InstanceCreated)
+	receiveTask.HasJob(engine.JobStartMultiInstance)
+	receiveTask.CompleteJob(engine.CompleteJobCmd{
+		Completion: &engine.JobCompletion{
+			MultiInstance: &engine.MultiInstance{
+				LoopCardinality: 3,
+			},
+		},
+	})
+
+	receiveTask.HasState(engine.InstanceStarted)
+
+	require.Len(piAssert.ElementInstances(), 6)
+
+	children := receiveTask.Children()
+	require.Len(children, 3)
+
+	subscribeAndSendMessage := func(child engine.ElementInstanceAssert) {
+		child.HasJob(engine.JobSubscribeMessage)
+		child.CompleteJob(engine.CompleteJobCmd{
+			Completion: &engine.JobCompletion{
+				MessageCorrelationKey: "ck",
+				MessageName:           t.Name(),
+			},
+		})
+
+		_, err := x.e.SendMessage(context.Background(), engine.SendMessageCmd{
+			CorrelationKey: "ck",
+			Name:           t.Name(),
+			WorkerId:       testWorkerId,
+		})
+		if err != nil {
+			t.Fatalf("failed to send message: %v", err)
+		}
+
+		child.HasTask(engine.TaskTriggerEvent)
+		child.ExecuteTask()
+	}
+
+	children[0].HasState(engine.InstanceCreated)
+	children[1].HasState(engine.InstanceCreated)
+	children[2].HasState(engine.InstanceCreated)
+
+	subscribeAndSendMessage(children[0])
+
+	children[0].HasState(engine.InstanceCompleted)
+	children[1].HasState(engine.InstanceCreated)
+	children[2].HasState(engine.InstanceCreated)
+
+	subscribeAndSendMessage(children[1])
+
+	children[0].HasState(engine.InstanceCompleted)
+	children[1].HasState(engine.InstanceCompleted)
+	children[2].HasState(engine.InstanceCreated)
+
+	subscribeAndSendMessage(children[2])
+
+	receiveTask.HasState(engine.InstanceStarted)
+	receiveTask.HasJob(engine.JobEndMultiInstance)
+	receiveTask.CompleteJob()
+
+	piAssert.IsCompleted()
+
+	require.Len(piAssert.ElementInstances(), 7)
+	require.Len(piAssert.Jobs(), 5)
+	require.Len(piAssert.Tasks(), 3)
 }
 
 func (x multiInstanceTest) sequentialServiceTask(t *testing.T) {

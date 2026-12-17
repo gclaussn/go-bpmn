@@ -154,6 +154,7 @@ func TestBpmn(t *testing.T) {
 
 			t.Run("parallel", func(t *testing.T) {
 				t.Run(engineTypes[i]+"call activity", multiInstanceTest.parallelCallActivity)
+				t.Run(engineTypes[i]+"receive task", multiInstanceTest.parallelReceiveTask)
 				t.Run(engineTypes[i]+"service task", multiInstanceTest.parallelServiceTask)
 				t.Run(engineTypes[i]+"sub-process", multiInstanceTest.parallelSubProcess)
 				t.Run(engineTypes[i]+"user task", multiInstanceTest.parallelUserTask)
@@ -170,6 +171,7 @@ func TestBpmn(t *testing.T) {
 
 			t.Run("sequential", func(t *testing.T) {
 				t.Run(engineTypes[i]+"call activity", multiInstanceTest.sequentialCallActivity)
+				t.Run(engineTypes[i]+"receive task", multiInstanceTest.sequentialReceiveTask)
 				t.Run(engineTypes[i]+"service task", multiInstanceTest.sequentialServiceTask)
 				t.Run(engineTypes[i]+"sub-process", multiInstanceTest.sequentialSubProcess)
 				t.Run(engineTypes[i]+"user task", multiInstanceTest.sequentialUserTask)
@@ -186,6 +188,17 @@ func TestBpmn(t *testing.T) {
 
 			t.Run(engineTypes[i]+"gateway", parallelGatewayTest.gateway)
 			t.Run(engineTypes[i]+"serviceTasks", parallelGatewayTest.serviceTasks)
+		}
+	})
+
+	t.Run("receive task", func(t *testing.T) {
+		for i, e := range engines {
+			receiveTaskTest := receiveTaskTest{e}
+
+			t.Run(engineTypes[i]+"start end", receiveTaskTest.startEnd)
+			t.Run(engineTypes[i]+"definition", receiveTaskTest.definition)
+			t.Run(engineTypes[i]+"error boundary", receiveTaskTest.errorBoundary)
+			t.Run(engineTypes[i]+"subscription cancelation", receiveTaskTest.subscriptionCancelation)
 		}
 	})
 

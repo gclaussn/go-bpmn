@@ -268,6 +268,7 @@ func (m JobMux) SetEscalationCode(bpmnElementId string, jobHandler func(jc *JobC
 // Applicable for BPMN element types:
 //   - message boundary event
 //   - message catch event
+//   - receive task
 func (m JobMux) SetMessageCorrelationKey(bpmnElementId string, jobHandler func(jc *JobContext) (string, error)) {
 	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobSetMessageCorrelationKey); err != nil {
@@ -356,6 +357,7 @@ func (m JobMux) StartMultiInstance(bpmnElementId string, jobHandler func(jc *Job
 // Applicable for BPMN element types:
 //   - message boundary event
 //   - message catch event
+//   - receive task
 func (m JobMux) SubscribeMessage(bpmnElementId string, jobHandler func(jc *JobContext) (string, string, error)) {
 	m[bpmnElementId] = func(jc *JobContext) (*engine.JobCompletion, error) {
 		if err := ensureJobType(jc.Job.Type, engine.JobSubscribeMessage); err != nil {

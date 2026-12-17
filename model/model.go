@@ -266,6 +266,7 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 				switch element.Type {
 				case
 					ElementBusinessRuleTask,
+					ElementReceiveTask,
 					ElementScriptTask,
 					ElementSendTask,
 					ElementServiceTask,
@@ -311,6 +312,14 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 				element.Model = Process{IsExecutable: isExecutable}
 
 				definitions.Processes = append(definitions.Processes, element)
+			case "receiveTask":
+				var message *Message
+				if messageId := getAttrValue(t.Attr, "messageRef"); messageId != "" {
+					message = definitions.messageById(messageId)
+				}
+
+				startElement(ElementReceiveTask, t.Attr)
+				element.Model = Task{Message: message}
 			case "scriptTask":
 				startElement(ElementScriptTask, t.Attr)
 				element.Model = Task{}
@@ -496,6 +505,7 @@ func New(bpmnXmlReader io.Reader) (*Model, error) {
 				"manualTask",
 				"parallelGateway",
 				"process",
+				"receiveTask",
 				"scriptTask",
 				"sendTask",
 				"serviceTask",

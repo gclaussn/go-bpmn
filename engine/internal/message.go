@@ -402,6 +402,25 @@ func (ec *executionContext) subscribeMessage(ctx Context, job *JobEntity, jobCom
 	return nil
 }
 
+// subscribeMessageWhenReceiveTask performs message subscription for a receive task.
+//
+// Since an error or escalation boundary event can be attached to a receive task, [executionContext.execute] is called first.
+// If the execution continues, but no boundary event is started, a message subscription is performed.
+func (ec *executionContext) subscribeMessageWhenReceiveTask(ctx Context, job *JobEntity, jobCompletion *engine.JobCompletion, retryTimer engine.ISO8601Duration) (bool, error) {
+	continueExecution, err := ec.execute(ctx, job, jobCompletion, retryTimer)
+	if err != nil {
+		return false, err
+	}
+
+	noBoundaryEventStarted := len(ec.executions) == 2
+
+	if continueExecution && noBoundaryEventStarted {
+		return true, ec.subscribeMessage(ctx, job, jobCompletion)
+	} else {
+		return continueExecution, nil
+	}
+}
+
 func (ec *executionContext) triggerMessageBoundaryEvent(ctx Context, messageId int64, interrupting bool) error {
 	execution := ec.executions[1]
 
@@ -550,7 +569,7 @@ func (ec *executionContext) triggerMessageCatchEvent(ctx Context, messageId int6
 
 	ec.engineOrWorkerId = message.CreatedBy
 
-	if execution.PrevId.Valid {
+	if execution.PrevId.Valid && execution.BpmnElementType != model.ElementReceiveTask {
 		ec.completeEventBasedGateay(ctx)
 	}
 
@@ -783,8 +802,14 @@ func mapMessageEventDefinitions(
 		}
 
 		if !ok {
-			eventDefinition := getEventDefinition(messageEvent)
-			if message := eventDefinition.Message; message != nil {
+			var message *model.Message
+			if messageEvent.Type == model.ElementReceiveTask {
+				message = messageEvent.Model.(model.Task).Message
+			} else {
+				message = getEventDefinition(messageEvent).Message
+			}
+
+			if message != nil {
 				messageName = message.Name
 			}
 		}
