@@ -11,6 +11,8 @@ INSERT INTO job_pool (
 	bpmn_element_type,
 	correlation_key,
 	due_at,
+	pooled_at,
+	pooled_by,
 	retry_count,
 	type
 )
@@ -27,6 +29,8 @@ SELECT
 	bpmn_element_type,
 	correlation_key,
 	due_at,
+	created_at AS pooled_at,
+	created_by AS pooled_by,
 	retry_count,
 	type
 FROM

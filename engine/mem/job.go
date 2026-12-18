@@ -165,7 +165,7 @@ func (r *jobRepository) Lock(cmd engine.LockJobsCmd, lockedAt time.Time) ([]inte
 	return results, nil
 }
 
-func (r *jobRepository) Unlock(cmd engine.UnlockJobsCmd) (int, error) {
+func (r *jobRepository) Unlock(cmd engine.UnlockJobsCmd, _ time.Time) (int, error) {
 	count := 0
 
 	var partitionKey string

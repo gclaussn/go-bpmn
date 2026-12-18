@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS job_pool (
 	bpmn_element_type VARCHAR NOT NULL,
 	correlation_key VARCHAR,
 	due_at TIMESTAMP(3) NOT NULL,
+	pooled_at TIMESTAMP(3) NOT NULL,
+	pooled_by VARCHAR NOT NULL,
 	retry_count INTEGER NOT NULL,
 	type VARCHAR NOT NULL
 );

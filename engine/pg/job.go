@@ -95,6 +95,8 @@ INSERT INTO job_pool (
 	bpmn_element_type,
 	correlation_key,
 	due_at,
+	pooled_at,
+	pooled_by,
 	retry_count,
 	type
 ) VALUES (
@@ -111,7 +113,9 @@ INSERT INTO job_pool (
 	$9,
 	$10,
 	$11,
-	$12
+	$12,
+	$13,
+	$14
 )
 `,
 		entity.Partition,
@@ -126,6 +130,8 @@ INSERT INTO job_pool (
 		entity.BpmnElementType.String(),
 		entity.CorrelationKey,
 		entity.DueAt,
+		entity.CreatedAt,
+		entity.CreatedBy,
 		entity.RetryCount,
 		entity.Type.String(),
 	); err != nil {
@@ -469,7 +475,7 @@ INSERT INTO job_pool_lock (
 	return entities, nil
 }
 
-func (r jobRepository) Unlock(cmd engine.UnlockJobsCmd) (int, error) {
+func (r jobRepository) Unlock(cmd engine.UnlockJobsCmd, unlockedAt time.Time) (int, error) {
 	// delete from pool lock
 	var sql bytes.Buffer
 	if err := sqlJobUnlock.Execute(&sql, cmd); err != nil {
@@ -539,6 +545,8 @@ INSERT INTO job_pool (
 	bpmn_element_type,
 	correlation_key,
 	due_at,
+	pooled_at,
+	pooled_by,
 	retry_count,
 	type
 ) VALUES (
@@ -555,7 +563,9 @@ INSERT INTO job_pool (
 	$9,
 	$10,
 	$11,
-	$12
+	$12,
+	$13,
+	$14
 ) RETURNING id
 `,
 			entity.Partition,
@@ -570,6 +580,8 @@ INSERT INTO job_pool (
 			entity.BpmnElementType.String(),
 			entity.CorrelationKey,
 			entity.DueAt,
+			unlockedAt,
+			cmd.WorkerId,
 			entity.RetryCount,
 			entity.Type.String(),
 		)

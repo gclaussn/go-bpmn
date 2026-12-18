@@ -89,7 +89,7 @@ type JobRepository interface {
 	Query(engine.JobCriteria, engine.QueryOptions, time.Time) ([]engine.Job, error)
 
 	Lock(cmd engine.LockJobsCmd, lockedAt time.Time) ([]JobEntity, error)
-	Unlock(engine.UnlockJobsCmd) (int, error)
+	Unlock(cmd engine.UnlockJobsCmd, unlockedAt time.Time) (int, error)
 }
 
 func CompleteJob(ctx Context, cmd engine.CompleteJobCmd) (engine.Job, error) {
@@ -306,5 +306,5 @@ func LockJobs(ctx Context, cmd engine.LockJobsCmd) ([]engine.LockedJob, error) {
 }
 
 func UnlockJobs(ctx Context, cmd engine.UnlockJobsCmd) (int, error) {
-	return ctx.Jobs().Unlock(cmd)
+	return ctx.Jobs().Unlock(cmd, ctx.Time())
 }
