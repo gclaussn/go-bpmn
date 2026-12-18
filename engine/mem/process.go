@@ -26,12 +26,10 @@ func (r *processRepository) Insert(entity *internal.ProcessEntity) (bool, error)
 }
 
 func (r *processRepository) Select(id int32) (*internal.ProcessEntity, error) {
-	for _, e := range r.entities {
-		if e.Id == id {
-			return &e, nil
-		}
+	if int(id) > len(r.entities) || id <= 0 {
+		return nil, pgx.ErrNoRows
 	}
-	return nil, pgx.ErrNoRows
+	return &r.entities[id-1], nil
 }
 
 func (r *processRepository) SelectByBpmnProcessIdAndVersion(bpmnProcessId string, version string) (*internal.ProcessEntity, error) {

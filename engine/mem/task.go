@@ -36,12 +36,13 @@ func (r *taskRepository) InsertBatch(entities []*internal.TaskEntity) error {
 
 func (r *taskRepository) Select(partition time.Time, id int32) (*internal.TaskEntity, error) {
 	key := partition.Format(time.DateOnly)
-	for _, e := range r.partitions[key] {
-		if e.Id == id {
-			return &e, nil
-		}
+	entities := r.partitions[key]
+
+	if int(id) > len(entities) || id <= 0 {
+		return nil, fmt.Errorf("failed to select task %s/%d: %v", key, id, pgx.ErrNoRows)
 	}
-	return nil, fmt.Errorf("failed to select task %s/%d: %v", key, id, pgx.ErrNoRows)
+
+	return &entities[id-1], nil
 }
 
 func (r *taskRepository) Update(entity *internal.TaskEntity) error {

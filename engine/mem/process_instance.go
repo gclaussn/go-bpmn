@@ -31,75 +31,52 @@ func (r *processInstanceRepository) Insert(entity *internal.ProcessInstanceEntit
 
 func (r *processInstanceRepository) Select(partition time.Time, id int32) (*internal.ProcessInstanceEntity, error) {
 	key := partition.Format(time.DateOnly)
-	for _, e := range r.partitions[key] {
-		if e.Id == id {
-			return &e, nil
-		}
+	entities := r.partitions[key]
+
+	if int(id) > len(entities) || id <= 0 {
+		return nil, pgx.ErrNoRows
 	}
-	return nil, pgx.ErrNoRows
+
+	return &entities[id-1], nil
 }
 
 func (r *processInstanceRepository) SelectByElementInstance(partition time.Time, elementInstanceId int32) (*internal.ProcessInstanceEntity, error) {
-	key := partition.Format(time.DateOnly)
-
-	var elementInstance *internal.ElementInstanceEntity
-	for _, e := range r.elementInstances.partitions[key] {
-		if e.Id == elementInstanceId {
-			elementInstance = &e
-		}
-	}
-
-	if elementInstance == nil {
+	elementInstance, err := r.elementInstances.Select(partition, elementInstanceId)
+	if err != nil {
 		return nil, pgx.ErrNoRows
 	}
 
 	processInstance, err := r.Select(partition, elementInstance.ProcessInstanceId)
 	if err == pgx.ErrNoRows {
-		return nil, fmt.Errorf("failed to select process instance %s/%d", key, elementInstance.ProcessInstanceId)
+		return nil, fmt.Errorf("failed to select process instance %s/%d", partition.Format(time.DateOnly), elementInstance.ProcessInstanceId)
 	}
 
 	return processInstance, nil
 }
 
 func (r *processInstanceRepository) SelectByJob(partition time.Time, jobId int32) (*internal.ProcessInstanceEntity, error) {
-	key := partition.Format(time.DateOnly)
-
-	var job *internal.JobEntity
-	for _, e := range r.jobs.partitions[key] {
-		if e.Id == jobId {
-			job = &e
-		}
-	}
-
-	if job == nil {
+	job, err := r.jobs.Select(partition, jobId)
+	if err != nil {
 		return nil, pgx.ErrNoRows
 	}
 
 	processInstance, err := r.Select(partition, job.ProcessInstanceId)
 	if err == pgx.ErrNoRows {
-		return nil, fmt.Errorf("failed to select process instance %s/%d", key, job.ProcessInstanceId)
+		return nil, fmt.Errorf("failed to select process instance %s/%d", partition.Format(time.DateOnly), job.ProcessInstanceId)
 	}
 
 	return processInstance, nil
 }
 
 func (r *processInstanceRepository) SelectByUserTask(partition time.Time, userTaskId int32) (*internal.ProcessInstanceEntity, error) {
-	key := partition.Format(time.DateOnly)
-
-	var userTask *internal.UserTaskEntity
-	for _, e := range r.userTasks.partitions[key] {
-		if e.Id == userTaskId {
-			userTask = &e
-		}
-	}
-
-	if userTask == nil {
+	userTask, err := r.userTasks.Select(partition, userTaskId)
+	if err != nil {
 		return nil, pgx.ErrNoRows
 	}
 
 	processInstance, err := r.Select(partition, userTask.ProcessInstanceId)
 	if err == pgx.ErrNoRows {
-		return nil, fmt.Errorf("failed to select process instance %s/%d", key, userTask.ProcessInstanceId)
+		return nil, fmt.Errorf("failed to select process instance %s/%d", partition.Format(time.DateOnly), userTask.ProcessInstanceId)
 	}
 
 	return processInstance, nil

@@ -26,12 +26,13 @@ func (r *incidentRepository) Insert(entity *internal.IncidentEntity) error {
 
 func (r *incidentRepository) Select(partition time.Time, id int32) (*internal.IncidentEntity, error) {
 	key := partition.Format(time.DateOnly)
-	for _, e := range r.partitions[key] {
-		if e.Id == id {
-			return &e, nil
-		}
+	entities := r.partitions[key]
+
+	if int(id) > len(entities) || id <= 0 {
+		return nil, pgx.ErrNoRows
 	}
-	return nil, pgx.ErrNoRows
+
+	return &entities[id-1], nil
 }
 
 func (r *incidentRepository) Update(entity *internal.IncidentEntity) error {

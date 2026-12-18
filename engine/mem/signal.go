@@ -20,12 +20,10 @@ func (r *signalRepository) Insert(entity *internal.SignalEntity) error {
 }
 
 func (r *signalRepository) Select(id int64) (*internal.SignalEntity, error) {
-	for _, e := range r.entities {
-		if e.Id == id {
-			return &e, nil
-		}
+	if int(id) > len(r.entities) || id <= 0 {
+		return nil, pgx.ErrNoRows
 	}
-	return nil, pgx.ErrNoRows
+	return &r.entities[id-1], nil
 }
 
 func (r *signalRepository) Update(entity *internal.SignalEntity) error {

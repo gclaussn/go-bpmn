@@ -27,12 +27,13 @@ func (r *elementInstanceRepository) Insert(entity *internal.ElementInstanceEntit
 
 func (r *elementInstanceRepository) Select(partition time.Time, id int32) (*internal.ElementInstanceEntity, error) {
 	key := partition.Format(time.DateOnly)
-	for _, e := range r.partitions[key] {
-		if e.Id == id {
-			return &e, nil
-		}
+	entities := r.partitions[key]
+
+	if int(id) > len(entities) || id <= 0 {
+		return nil, fmt.Errorf("failed to select element instance %s/%d: %v", key, id, pgx.ErrNoRows)
 	}
-	return nil, fmt.Errorf("failed to select element instance %s/%d: %v", key, id, pgx.ErrNoRows)
+
+	return &entities[id-1], nil
 }
 
 func (r *elementInstanceRepository) SelectActive(processInstance *internal.ProcessInstanceEntity) ([]*internal.ElementInstanceEntity, error) {
