@@ -15,8 +15,6 @@ import (
 
 // !keep in sync with engine/mem/job_test.go
 func TestLockJobs(t *testing.T) {
-	assert, require := assert.New(t), require.New(t)
-
 	e := mustCreateEngine(t)
 	defer e.Shutdown()
 
@@ -28,7 +26,6 @@ func TestLockJobs(t *testing.T) {
 		partitions = []time.Time{date, date, date, datePlus1, datePlus1, datePlus1, datePlus1}
 
 		elementIds         = []int32{7, 6, 5, 4, 3, 2, 1}
-		elementInstanceIds = []int32{1, 2, 3, 4, 5, 6, 7}
 		processIds         = []int32{1, 1, 1, 2, 2, 3, 4}
 		processInstanceIds = []int32{10, 10, 10, 20, 20, 30, 40}
 
@@ -44,30 +41,46 @@ func TestLockJobs(t *testing.T) {
 		}
 	)
 
+	elementInstances := make([]*internal.ElementInstanceEntity, len(partitions))
+	elementInstanceEntities := make([]any, len(elementInstances))
+	for i := range elementInstances {
+		elementInstances[i] = &internal.ElementInstanceEntity{
+			Partition: partitions[i],
+
+			State: engine.InstanceStarted,
+		}
+
+		elementInstanceEntities[i] = elementInstances[i]
+	}
+
+	mustInsertEntities(t, e, elementInstanceEntities)
+
 	jobs := make([]*internal.JobEntity, len(partitions))
-	entities := make([]any, len(jobs))
+	jobEntities := make([]any, len(jobs))
 	for i := range jobs {
 		jobs[i] = &internal.JobEntity{
 			Partition: partitions[i],
 
 			ElementId:         elementIds[i],
-			ElementInstanceId: elementInstanceIds[i],
+			ElementInstanceId: elementInstances[i].Id,
 			ProcessId:         processIds[i],
 			ProcessInstanceId: processInstanceIds[i],
 
 			BpmnElementId:   bpmnElementIds[i],
 			BpmnElementType: model.ElementServiceTask,
 			CorrelationKey:  pgtype.Text{String: "ck", Valid: true},
+			CreatedAt:       now,
+			CreatedBy:       t.Name(),
 			DueAt:           dueAts[i],
 			RetryCount:      1,
 			State:           engine.WorkCreated,
 			Type:            engine.JobExecute,
 		}
 
-		entities[i] = jobs[i]
+		jobEntities[i] = jobs[i]
 	}
 
-	mustInsertEntities(t, e, entities)
+	mustInsertEntities(t, e, jobEntities)
 
 	lock := func(cmd engine.LockJobsCmd) []engine.LockedJob {
 		cmd.WorkerId = testWorkerId
@@ -92,6 +105,8 @@ func TestLockJobs(t *testing.T) {
 	var lockedJobs []engine.LockedJob
 
 	t.Run("limit", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
 		unlock()
 
 		lockedJobs = lock(engine.LockJobsCmd{ProcessIds: processIds})
@@ -138,6 +153,8 @@ func TestLockJobs(t *testing.T) {
 	})
 
 	t.Run("by partition", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
 		unlock()
 
 		lockedJobs = lock(engine.LockJobsCmd{ProcessIds: processIds, Partition: engine.Partition(datePlus1), Limit: len(partitions)})
@@ -151,6 +168,8 @@ func TestLockJobs(t *testing.T) {
 	})
 
 	t.Run("by partition and ID", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
 		unlock()
 
 		lockedJobs = lock(engine.LockJobsCmd{ProcessIds: processIds, Partition: engine.Partition(date), Id: 2, Limit: len(partitions)})
@@ -163,6 +182,8 @@ func TestLockJobs(t *testing.T) {
 	})
 
 	t.Run("by process IDs", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
 		unlock()
 
 		lockedJobs = lock(engine.LockJobsCmd{ProcessIds: []int32{1, 3}, Limit: len(partitions)})
@@ -174,6 +195,8 @@ func TestLockJobs(t *testing.T) {
 	})
 
 	t.Run("by process instance ID", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
 		unlock()
 
 		lockedJobs = lock(engine.LockJobsCmd{ProcessIds: processIds, ProcessInstanceId: 10, Limit: len(partitions)})
@@ -182,12 +205,62 @@ func TestLockJobs(t *testing.T) {
 		assert.Equal(int32(10), lockedJobs[1].ProcessInstanceId)
 		assert.Equal(int32(10), lockedJobs[2].ProcessInstanceId)
 	})
+
+	t.Run("cancels work when element instance is terminated", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
+		unlock()
+
+		elementInstances[0].State = engine.InstanceTerminated
+		mustUpdateEntities(t, e, []any{elementInstances[0]})
+
+		lockedJobs = lock(engine.LockJobsCmd{ProcessIds: processIds, Partition: engine.Partition(jobs[0].Partition), Id: jobs[0].Id})
+		assert.Len(lockedJobs, 0)
+
+		jobs, err := e.CreateQuery().QueryJobs(context.Background(), engine.JobCriteria{
+			Partition: engine.Partition(jobs[0].Partition),
+			Id:        jobs[0].Id,
+		})
+		if err != nil {
+			t.Fatalf("failed to query jobs: %v", err)
+		}
+
+		require.Len(jobs, 1)
+		assert.NotZero(jobs[0].CompletedAt)
+		assert.Equal(jobs[0].CompletedAt, jobs[0].LockedAt)
+		assert.Equal(testWorkerId, jobs[0].LockedBy)
+		assert.Equal(engine.WorkCanceled, jobs[0].State)
+	})
+
+	t.Run("cancels work when element instance is canceled", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
+		unlock()
+
+		elementInstances[1].State = engine.InstanceCanceled
+		mustUpdateEntities(t, e, []any{elementInstances[1]})
+
+		lockedJobs = lock(engine.LockJobsCmd{ProcessIds: processIds, Partition: engine.Partition(jobs[1].Partition), Id: jobs[1].Id})
+		assert.Len(lockedJobs, 0)
+
+		jobs, err := e.CreateQuery().QueryJobs(context.Background(), engine.JobCriteria{
+			Partition: engine.Partition(jobs[1].Partition),
+			Id:        jobs[1].Id,
+		})
+		if err != nil {
+			t.Fatalf("failed to query jobs: %v", err)
+		}
+
+		require.Len(jobs, 1)
+		assert.NotZero(jobs[0].CompletedAt)
+		assert.Equal(jobs[0].CompletedAt, jobs[0].LockedAt)
+		assert.Equal(testWorkerId, jobs[0].LockedBy)
+		assert.Equal(engine.WorkCanceled, jobs[0].State)
+	})
 }
 
 // !keep in sync with engine/mem/job_test.go
 func TestUnlockJobs(t *testing.T) {
-	assert, require := assert.New(t), require.New(t)
-
 	e := mustCreateEngine(t)
 	defer e.Shutdown()
 
@@ -199,21 +272,36 @@ func TestUnlockJobs(t *testing.T) {
 		partitions = []time.Time{date, date, date, datePlus1, datePlus1}
 	)
 
+	elementInstances := make([]*internal.ElementInstanceEntity, len(partitions))
+	elementInstanceEntities := make([]any, len(elementInstances))
+	for i := range elementInstances {
+		elementInstances[i] = &internal.ElementInstanceEntity{
+			Partition: partitions[i],
+
+			State: engine.InstanceStarted,
+		}
+
+		elementInstanceEntities[i] = elementInstances[i]
+	}
+
+	mustInsertEntities(t, e, elementInstanceEntities)
+
 	jobs := make([]*internal.JobEntity, len(partitions))
-	entities := make([]any, len(jobs))
+	jobEntities := make([]any, len(jobs))
 	for i := range jobs {
 		jobs[i] = &internal.JobEntity{
 			Partition: partitions[i],
 
-			ProcessId: 1,
+			ElementInstanceId: elementInstances[i].Id,
+			ProcessId:         1,
 
 			State: engine.WorkCreated,
 		}
 
-		entities[i] = jobs[i]
+		jobEntities[i] = jobs[i]
 	}
 
-	mustInsertEntities(t, e, entities)
+	mustInsertEntities(t, e, jobEntities)
 
 	lock := func() {
 		_, err := e.LockJobs(context.Background(), engine.LockJobsCmd{
@@ -238,6 +326,8 @@ func TestUnlockJobs(t *testing.T) {
 	var count int
 
 	t.Run("by worker ID", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
 		lock()
 
 		// when different worker ID is used
@@ -245,7 +335,7 @@ func TestUnlockJobs(t *testing.T) {
 		assert.Equal(0, count)
 
 		count = unlock(engine.UnlockJobsCmd{WorkerId: testWorkerId})
-		assert.Equal(len(entities), count)
+		assert.Equal(len(jobs), count)
 
 		// when already unlocked
 		count = unlock(engine.UnlockJobsCmd{WorkerId: testWorkerId})
@@ -256,7 +346,7 @@ func TestUnlockJobs(t *testing.T) {
 			t.Fatalf("failed to query jobs: %v", err)
 		}
 
-		require.Len(jobs, len(entities))
+		require.Len(jobs, len(jobs))
 
 		for _, job := range jobs {
 			assert.Zero(job.LockedAt)
@@ -266,6 +356,8 @@ func TestUnlockJobs(t *testing.T) {
 	})
 
 	t.Run("by partition", func(t *testing.T) {
+		assert := assert.New(t)
+
 		lock()
 
 		count = unlock(engine.UnlockJobsCmd{WorkerId: testWorkerId, Partition: engine.Partition(date)})
@@ -277,6 +369,8 @@ func TestUnlockJobs(t *testing.T) {
 	})
 
 	t.Run("by partition and ID", func(t *testing.T) {
+		assert := assert.New(t)
+
 		lock()
 
 		count = unlock(engine.UnlockJobsCmd{WorkerId: testWorkerId, Partition: engine.Partition(date), Id: 3})
@@ -288,6 +382,8 @@ func TestUnlockJobs(t *testing.T) {
 	})
 
 	t.Run("completed", func(t *testing.T) {
+		assert := assert.New(t)
+
 		lock()
 
 		// simulate completion
@@ -298,7 +394,7 @@ func TestUnlockJobs(t *testing.T) {
 			jobs[i].State = engine.WorkDone
 		}
 
-		mustUpdateEntities(t, e, entities)
+		mustUpdateEntities(t, e, jobEntities)
 
 		pgEngine := e.(*pgEngine)
 

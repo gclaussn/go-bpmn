@@ -340,8 +340,10 @@ func (r jobRepository) Lock(cmd engine.LockJobsCmd, lockedAt time.Time) ([]inter
 	defer rows.Close()
 
 	var (
-		poolIds  []int64
-		entities []internal.JobEntity
+		poolIds []int64
+
+		lockedEntities   []internal.JobEntity
+		canceledEntities []internal.JobEntity
 	)
 	for rows.Next() {
 		var (
@@ -350,6 +352,8 @@ func (r jobRepository) Lock(cmd engine.LockJobsCmd, lockedAt time.Time) ([]inter
 
 			bpmnElementTypeValue string
 			typeValue            string
+
+			stateValue pgtype.Text
 		)
 
 		if err := rows.Scan(
@@ -369,22 +373,35 @@ func (r jobRepository) Lock(cmd engine.LockJobsCmd, lockedAt time.Time) ([]inter
 			&entity.DueAt,
 			&entity.RetryCount,
 			&typeValue,
+
+			&stateValue,
 		); err != nil {
 			return nil, fmt.Errorf("failed to scan job lock row: %v", err)
 		}
 
+		state := engine.MapInstanceState(stateValue.String)
+
 		poolIds = append(poolIds, poolId)
 
-		entity.BpmnElementType = model.MapElementType(bpmnElementTypeValue)
 		entity.LockedAt = pgtype.Timestamp{Time: lockedAt, Valid: true}
 		entity.LockedBy = pgtype.Text{String: cmd.WorkerId, Valid: true}
+
+		if state == engine.InstanceTerminated || state == engine.InstanceCanceled || state == 0 {
+			entity.CompletedAt = pgtype.Timestamp{Time: lockedAt, Valid: true}
+			entity.State = engine.WorkCanceled
+
+			canceledEntities = append(canceledEntities, entity)
+			continue
+		}
+
+		entity.BpmnElementType = model.MapElementType(bpmnElementTypeValue)
 		entity.Type = engine.MapJobType(typeValue)
 
-		entities = append(entities, entity)
+		lockedEntities = append(lockedEntities, entity)
 	}
 
-	if len(entities) == 0 {
-		return entities, nil
+	if len(lockedEntities) == 0 && len(canceledEntities) == 0 {
+		return lockedEntities, nil
 	}
 
 	// delete from pool
@@ -397,10 +414,21 @@ func (r jobRepository) Lock(cmd engine.LockJobsCmd, lockedAt time.Time) ([]inter
 		return nil, fmt.Errorf("failed to delete locked jobs from pool: %v", err)
 	}
 
+	// cancel work for terminated, canceled or dropped element instances
+	for _, entity := range canceledEntities {
+		if err := r.Update(&entity); err != nil {
+			return nil, err
+		}
+	}
+
+	if len(lockedEntities) == 0 {
+		return lockedEntities, nil
+	}
+
 	// insert into pool lock
 	batch := &pgx.Batch{}
 
-	for i, entity := range entities {
+	for i, entity := range lockedEntities {
 		batch.Queue(`
 INSERT INTO job_pool_lock (
 	id,
@@ -466,13 +494,13 @@ INSERT INTO job_pool_lock (
 	batchResults := r.tx.SendBatch(r.txCtx, batch)
 	defer batchResults.Close()
 
-	for i := range entities {
+	for i := range lockedEntities {
 		if _, err := batchResults.Exec(); err != nil {
-			return nil, fmt.Errorf("failed to insert job %+v into pool lock: %v", entities[i], err)
+			return nil, fmt.Errorf("failed to insert job %+v into pool lock: %v", lockedEntities[i], err)
 		}
 	}
 
-	return entities, nil
+	return lockedEntities, nil
 }
 
 func (r jobRepository) Unlock(cmd engine.UnlockJobsCmd, unlockedAt time.Time) (int, error) {

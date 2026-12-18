@@ -14,6 +14,8 @@ import (
 
 type jobRepository struct {
 	partitions map[string][]internal.JobEntity
+
+	elementInstances elementInstanceRepository
 }
 
 func (r *jobRepository) Insert(entity *internal.JobEntity) error {
@@ -156,10 +158,18 @@ func (r *jobRepository) Lock(cmd engine.LockJobsCmd, lockedAt time.Time) ([]inte
 
 			e.LockedAt = pgtype.Timestamp{Time: lockedAt, Valid: true}
 			e.LockedBy = pgtype.Text{String: cmd.WorkerId, Valid: true}
-			e.State = engine.WorkLocked
-			entities[j] = e
 
-			results = append(results, e)
+			elementInstance, err := r.elementInstances.Select(e.Partition, e.ElementInstanceId)
+			if err != nil || elementInstance.State == engine.InstanceTerminated || elementInstance.State == engine.InstanceCanceled {
+				e.CompletedAt = pgtype.Timestamp{Time: lockedAt, Valid: true}
+				e.State = engine.WorkCanceled
+			} else {
+				e.State = engine.WorkLocked
+
+				results = append(results, e)
+			}
+
+			entities[j] = e
 		}
 	}
 

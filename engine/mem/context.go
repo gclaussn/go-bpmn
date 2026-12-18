@@ -32,6 +32,7 @@ func newMemContext(options Options) *memContext {
 	ctx.variables.partitions = make(map[string][]internal.VariableEntity)
 
 	ctx.elements.eventDefinitions = ctx.eventDefinitions
+	ctx.jobs.elementInstances = ctx.elementInstances
 	ctx.processInstances.elementInstances = ctx.elementInstances
 	ctx.processInstances.jobs = ctx.jobs
 	ctx.processInstances.userTasks = ctx.userTasks

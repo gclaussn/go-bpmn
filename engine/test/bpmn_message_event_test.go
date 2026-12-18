@@ -58,12 +58,37 @@ func (x messageEventTest) boundary(t *testing.T) {
 	serviceTask.IsTerminated()
 	messageBoundaryEvent.IsCompleted()
 
-	// when job of terminated element instance is completed
-	serviceTaskJob := serviceTask.CompleteJob()
+	// when job of terminated element instance is locked
+	job := serviceTask.Job()
+	assert.Equal(engine.WorkDue, job.State)
+
+	lockedJobs, err := x.e.LockJobs(context.Background(), engine.LockJobsCmd{
+		Partition:  job.Partition,
+		Id:         job.Id,
+		ProcessIds: []int32{job.ProcessId},
+		Limit:      1,
+		WorkerId:   testWorkerId,
+	})
+	if err != nil {
+		t.Fatalf("failed to lock jobs: %v", err)
+	}
 
 	// then work is canceled
-	assert.True(serviceTaskJob.IsCompleted())
-	assert.Equal(engine.WorkCanceled, serviceTaskJob.State)
+	assert.Len(lockedJobs, 0)
+
+	jobs, err := x.e.CreateQuery().QueryJobs(context.Background(), engine.JobCriteria{
+		Partition: job.Partition,
+		Id:        job.Id,
+	})
+	if err != nil {
+		t.Fatalf("failed to query jobs: %v", err)
+	}
+
+	require.Len(jobs, 1)
+	assert.True(jobs[0].IsCompleted())
+	assert.Equal(jobs[0].CompletedAt, jobs[0].LockedAt)
+	assert.Equal(testWorkerId, jobs[0].LockedBy)
+	assert.Equal(engine.WorkCanceled, jobs[0].State)
 }
 
 func (x messageEventTest) boundaryMessageSentBefore(t *testing.T) {

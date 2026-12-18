@@ -142,6 +142,8 @@ func mustUpdateEntities(t *testing.T, e engine.Engine, entities []any) {
 
 	for _, entity := range entities {
 		switch entity := entity.(type) {
+		case *internal.ElementInstanceEntity:
+			err = pgCtx.ElementInstances().Update(entity)
 		case *internal.JobEntity:
 			err = pgCtx.Jobs().Update(entity)
 		case *internal.TaskEntity:
