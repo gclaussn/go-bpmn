@@ -1,6 +1,8 @@
 /*
 go-bpmn-pgd is a daemon, running a PostgreSQL based process engine that is accessible via HTTP.
 
+# Run pg engine daemon
+
 Usage:
 
 	go-bpmn-pgd [flags]
@@ -12,7 +14,6 @@ Available Commands:
 	create-encryption-key Create a new encryption key - used for GO_BPMN_ENCRYPTION_KEYS
 	list-conf             List configuration
 	list-conf-opts        List configuration options
-	run                   Run pg engine daemon
 	version               Show version
 
 Flags:

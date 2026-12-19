@@ -3,7 +3,6 @@ package pgd
 import (
 	"bytes"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -27,12 +26,6 @@ func TestExecute(t *testing.T) {
 		return buffer.String(), err
 	}
 
-	t.Run("no arguments", func(t *testing.T) {
-		out, err := execute("-h")
-		assert.True(strings.HasPrefix(out, "Usage:"))
-		assert.Nil(err)
-	})
-
 	t.Run("help command", func(t *testing.T) {
 		out, err := execute("help")
 		assert.Contains(out, `Error: unknown command "help"`)
@@ -41,7 +34,7 @@ func TestExecute(t *testing.T) {
 
 	t.Run("help flag", func(t *testing.T) {
 		out, err := execute("-h")
-		assert.True(strings.HasPrefix(out, "Usage:"))
+		assert.Contains(out, "Usage:")
 		assert.Nil(err)
 	})
 

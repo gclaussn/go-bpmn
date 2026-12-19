@@ -126,30 +126,7 @@ func (d *Daemon) ServerOptions() *server.Options {
 
 func newRootCmd(d *Daemon) *cobra.Command {
 	c := cobra.Command{
-		Use:  "go-bpmn-pgd",
-		RunE: daemon.Help,
-	}
-
-	c.AddCommand(newApiKeyCmd(d))
-	c.AddCommand(daemon.NewCreateEncryptionKeyCmd())
-	c.AddCommand(daemon.NewListConfCmd(d.Conf.Base))
-	c.AddCommand(daemon.NewListConfOptsCmd(d.Conf.Base))
-	c.AddCommand(newRunCmd(d))
-	c.AddCommand(daemon.NewVersionCmd(d.version))
-
-	c.SetHelpCommand(&cobra.Command{
-		Use:    "no-help",
-		Hidden: true,
-	})
-
-	c.CompletionOptions.HiddenDefaultCmd = true
-
-	return &c
-}
-
-func newRunCmd(d *Daemon) *cobra.Command {
-	c := cobra.Command{
-		Use:         "run",
+		Use:         "go-bpmn-pgd",
 		Short:       "Run pg engine daemon",
 		Annotations: map[string]string{daemon.AnnotationConf: "", daemon.AnnotationValidConf: ""},
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -191,6 +168,19 @@ func newRunCmd(d *Daemon) *cobra.Command {
 			return nil
 		},
 	}
+
+	c.AddCommand(newApiKeyCmd(d))
+	c.AddCommand(daemon.NewCreateEncryptionKeyCmd())
+	c.AddCommand(daemon.NewListConfCmd(d.Conf.Base))
+	c.AddCommand(daemon.NewListConfOptsCmd(d.Conf.Base))
+	c.AddCommand(daemon.NewVersionCmd(d.version))
+
+	c.SetHelpCommand(&cobra.Command{
+		Use:    "no-help",
+		Hidden: true,
+	})
+
+	c.CompletionOptions.HiddenDefaultCmd = true
 
 	return &c
 }

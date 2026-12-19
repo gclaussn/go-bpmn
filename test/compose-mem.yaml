@@ -32,7 +32,7 @@ services:
 
         export GO_BPMN_ENCRYPTION_KEYS="$(cat /conf/encryption_key)"
 
-        ./go-bpmn-memd run
+        ./go-bpmn-memd
 
   worker:
     build:

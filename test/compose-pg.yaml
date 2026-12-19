@@ -48,7 +48,7 @@ services:
 
         export GO_BPMN_ENCRYPTION_KEYS="$(cat /conf/encryption_key)"
 
-        ./go-bpmn-pgd run
+        ./go-bpmn-pgd
 
   worker:
     build:

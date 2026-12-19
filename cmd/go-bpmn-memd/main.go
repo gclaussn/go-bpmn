@@ -1,6 +1,8 @@
 /*
 go-bpmn-memd is a daemon, running an in-memory process engine that is accessible via HTTP.
 
+# Run mem engine daemon
+
 Usage:
 
 	go-bpmn-memd [flags]
@@ -11,7 +13,6 @@ Available Commands:
 	create-encryption-key Create a new encryption key - used for GO_BPMN_ENCRYPTION_KEYS
 	list-conf             List configuration
 	list-conf-opts        List configuration options
-	run                   Run mem engine daemon
 	version               Show version
 
 Flags:
