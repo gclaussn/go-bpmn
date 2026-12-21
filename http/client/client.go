@@ -186,10 +186,15 @@ func (c *client) GetElementVariables(ctx context.Context, cmd engine.GetElementV
 			queryBuilder.WriteRune('=')
 			queryBuilder.WriteString(strconv.FormatBool(cmd.ExcludeParentVariables))
 		}
-		if len(cmd.Names) != 0 {
-			queryBuilder.WriteString(common.QueryNames)
+
+		for _, name := range cmd.Names {
+			if queryBuilder.Len() != 1 {
+				queryBuilder.WriteRune('&')
+			}
+
+			queryBuilder.WriteString(common.QueryName)
 			queryBuilder.WriteRune('=')
-			queryBuilder.WriteString(strings.Join(cmd.Names, ","))
+			queryBuilder.WriteString(name)
 		}
 
 		path += queryBuilder.String()
@@ -233,7 +238,20 @@ func (c *client) GetProcessVariables(ctx context.Context, cmd engine.GetProcessV
 	path := resolve(common.PathProcessInstancesVariables, cmd.Partition, cmd.ProcessInstanceId)
 
 	if len(cmd.Names) != 0 {
-		path = fmt.Sprintf("%s?%s=%s", path, common.QueryNames, strings.Join(cmd.Names, ","))
+		var queryBuilder strings.Builder
+		queryBuilder.WriteRune('?')
+
+		for _, name := range cmd.Names {
+			if queryBuilder.Len() != 1 {
+				queryBuilder.WriteRune('&')
+			}
+
+			queryBuilder.WriteString(common.QueryName)
+			queryBuilder.WriteRune('=')
+			queryBuilder.WriteString(name)
+		}
+
+		path += queryBuilder.String()
 	}
 
 	var resBody common.GetProcessVariablesRes

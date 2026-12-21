@@ -21,6 +21,14 @@ parameters:
       format: int32
       min: 1
   - in: query
+    name: name
+    description: >
+      Variables to include.
+    schema:
+      type: array
+      items:
+        type: string
+  - in: query
     name: names
     description: >
       Comma separated list of variables to include.
@@ -28,6 +36,7 @@ parameters:
       type: string
       examples:
         - a,b,c
+    deprecated: true
 responses:
   "200":
     description: OK

@@ -54,6 +54,7 @@ const (
 	QueryExcludeParentVariables = "excludeParentVariables"
 	QueryIncludeProcessCache    = "includeProcessCache"
 	QueryLimit                  = "limit"
-	QueryNames                  = "names"
+	QueryName                   = "name"
+	QueryNames                  = "names" // Deprecated: replaced by QueryName.
 	QueryOffset                 = "offset"
 )

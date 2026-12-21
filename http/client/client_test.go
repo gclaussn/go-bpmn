@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
@@ -15,7 +16,102 @@ import (
 	"github.com/gclaussn/go-bpmn/http/server"
 	"github.com/gclaussn/go-bpmn/model"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+func TestClient(t *testing.T) {
+	transport := &testClientTransport{}
+
+	client := &client{
+		httpClient: &http.Client{
+			Transport: transport,
+		},
+	}
+
+	var (
+		values []string
+		ok     bool
+	)
+
+	t.Run("get element variables", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
+		_, _ = client.GetElementVariables(context.Background(), engine.GetElementVariablesCmd{})
+		assert.Empty(transport.query)
+
+		_, _ = client.GetElementVariables(context.Background(), engine.GetElementVariablesCmd{
+			ExcludeParentVariables: true,
+		})
+
+		values, ok = transport.query[common.QueryExcludeParentVariables]
+		require.True(ok)
+		require.Len(values, 1)
+		assert.Equal("true", values[0])
+
+		_, _ = client.GetElementVariables(context.Background(), engine.GetElementVariablesCmd{
+			Names: []string{"a"},
+		})
+
+		values, ok = transport.query[common.QueryName]
+		require.True(ok)
+		require.Len(values, 1)
+		assert.Equal("a", values[0])
+
+		_, _ = client.GetElementVariables(context.Background(), engine.GetElementVariablesCmd{
+			Names: []string{"a", "b", "c"},
+		})
+
+		values, ok = transport.query[common.QueryName]
+		require.True(ok)
+		require.Len(values, 3)
+		assert.Equal("a", values[0])
+		assert.Equal("b", values[1])
+		assert.Equal("c", values[2])
+	})
+
+	t.Run("get info", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
+		_, _ = client.GetInfo(context.Background(), engine.GetInfoCmd{})
+		assert.Empty(transport.query)
+
+		_, _ = client.GetInfo(context.Background(), engine.GetInfoCmd{
+			IncludeProcessCache: true,
+		})
+
+		values, ok = transport.query[common.QueryIncludeProcessCache]
+		require.True(ok)
+		require.Len(values, 1)
+		assert.Equal("true", values[0])
+	})
+
+	t.Run("get process variables", func(t *testing.T) {
+		assert, require := assert.New(t), require.New(t)
+
+		_, _ = client.GetProcessVariables(context.Background(), engine.GetProcessVariablesCmd{})
+		assert.Empty(transport.query)
+
+		_, _ = client.GetProcessVariables(context.Background(), engine.GetProcessVariablesCmd{
+			Names: []string{"a"},
+		})
+
+		values, ok = transport.query[common.QueryName]
+		require.True(ok)
+		require.Len(values, 1)
+		assert.Equal("a", values[0])
+
+		_, _ = client.GetProcessVariables(context.Background(), engine.GetProcessVariablesCmd{
+			Names: []string{"a", "b", "c"},
+		})
+
+		values, ok = transport.query[common.QueryName]
+		require.True(ok)
+		require.Len(values, 3)
+		assert.Equal("a", values[0])
+		assert.Equal("b", values[1])
+		assert.Equal("c", values[2])
+	})
+}
 
 func TestClientServer(t *testing.T) {
 	e, _ := mem.New(func(o *mem.Options) {
@@ -279,4 +375,14 @@ func (a *testClientServerApiKeyManager) GetApiKey(_ context.Context, authorizati
 	} else {
 		return pg.ApiKey{}, errors.New("invalid")
 	}
+}
+
+// testClientTransport is a [http.RoundTripper] for testing HTTP query strings.
+type testClientTransport struct {
+	query url.Values
+}
+
+func (t *testClientTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	t.query = r.URL.Query()
+	return nil, nil
 }

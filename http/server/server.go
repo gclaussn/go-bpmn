@@ -345,7 +345,10 @@ func (h handler) getElementVariables(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var names []string
-	if values, ok := queryValues[common.QueryNames]; ok {
+	if values, ok := queryValues[common.QueryName]; ok {
+		names = append(names, values...)
+	}
+	if values, ok := queryValues[common.QueryNames]; ok { // deprecated
 		for _, v := range values {
 			names = append(names, strings.Split(v, ",")...)
 		}
@@ -399,8 +402,13 @@ func (h handler) getProcessVariables(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	queryValues := r.URL.Query()
+
 	var names []string
-	if namesValues, ok := r.URL.Query()[common.QueryNames]; ok {
+	if values, ok := queryValues[common.QueryName]; ok {
+		names = append(names, values...)
+	}
+	if namesValues, ok := queryValues[common.QueryNames]; ok { // deprecated
 		for _, namesValue := range namesValues {
 			names = append(names, strings.Split(namesValue, ",")...)
 		}
