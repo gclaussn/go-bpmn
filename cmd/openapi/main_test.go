@@ -155,3 +155,11 @@ func TestParseStructFieldTags(t *testing.T) {
 	assert.Equal([]string{"y", "omitempty"}, json)
 	assert.Equal([]string{"gte=1", "lte=100"}, validate)
 }
+
+func TestReplaceDocLinks(t *testing.T) {
+	assert := assert.New(t)
+
+	assert.Equal("`EXECUTE`", replaceDocLinks("[JobExecute]"))
+	assert.Equal("is `SET_ERROR_CODE` or `EXECUTE`.", replaceDocLinks("is [JobSetErrorCode] or [JobExecute]."))
+	assert.Equal("[Unknown]", replaceDocLinks("[Unknown]"))
+}

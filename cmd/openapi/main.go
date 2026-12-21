@@ -20,6 +20,7 @@ import (
 	"go/token"
 	"log"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -33,6 +34,10 @@ import (
 
 //go:embed templates
 var resources embed.FS
+
+var (
+	docLinkPattern = regexp.MustCompile(`\[\w+\]`)
+)
 
 func main() {
 	log.SetFlags(0)
@@ -299,7 +304,7 @@ func (g *generator) generateSchemas(name string) {
 					}
 
 					if description != "" {
-						property.Description = description[:len(description)-1]
+						property.Description = replaceDocLinks(description[:len(description)-1])
 					}
 
 					schema.Properties = append(schema.Properties, &property)
@@ -389,39 +394,6 @@ func (g *generator) generateYaml(version string) string {
 			schemas[split[1]] = schema
 		} else {
 			schemas[schemaName] = schema
-		}
-
-		// replace documentation links in enum description
-		if len(schema.Enum) != 0 {
-			var sb strings.Builder
-
-			lines := strings.Split(schema.Description, "\n")
-
-			v := 0
-			prefix := "  - ["
-			for _, line := range lines {
-				if strings.HasPrefix(line, prefix) {
-					a := len(prefix)
-					b := strings.LastIndex(line, "]")
-
-					sb.WriteString(line[:a-1])
-					sb.WriteRune('`')
-					sb.WriteString(schema.Enum[v])
-					sb.WriteRune('`')
-					sb.WriteString(line[b+1:])
-
-					v++
-				} else {
-					sb.WriteString(line)
-				}
-				sb.WriteRune('\n')
-			}
-
-			if v != 0 && v != len(schema.Enum) {
-				log.Fatalf("failed to replace documentation links in enum description: %v", schemaName)
-			}
-
-			schema.Description = sb.String()
 		}
 	}
 
@@ -519,6 +491,54 @@ func parseStructFieldTags(tags string) (json []string, validate []string) {
 		}
 	}
 	return
+}
+
+// replaceDocLinks replaces doc links with inline code blocks.
+// e.g. "[JobCallProcess]" -> "`CALL_PROCESS`"
+func replaceDocLinks(description string) string {
+	matches := docLinkPattern.FindAllStringIndex(description, -1)
+	if len(matches) == 0 {
+		return description
+	}
+
+	replaced := description
+
+	for _, match := range matches {
+		// e.g. "[JobCallProcess]"
+		docLink := description[match[0]:match[1]]
+
+		if len(docLink) < 2 {
+			continue
+		}
+
+		// e.g. "JobCallProcess"
+		s := docLink[1 : len(docLink)-1]
+		switch {
+		case strings.HasPrefix(s, "Job"):
+			s = s[3:] // e.g. "CallProcess"
+		default:
+			continue
+		}
+
+		var sb strings.Builder
+		for _, r := range s {
+			if unicode.IsUpper(r) {
+				if sb.Len() != 0 {
+					sb.WriteRune('_')
+				}
+				sb.WriteRune(r)
+			} else {
+				sb.WriteRune(unicode.ToUpper(r))
+			}
+		}
+
+		// e.g. "CALL_PROCESS"
+		codeBlock := fmt.Sprintf("`%s`", sb.String())
+
+		replaced = strings.Replace(replaced, docLink, codeBlock, 1)
+	}
+
+	return replaced
 }
 
 func setPropertyConstraint(property *Property, validate []string) {

@@ -314,34 +314,34 @@ type CalledProcess struct {
 // A job completion is used to complete jobs of various types.
 type JobCompletion struct {
 	// Information, needed for calling a sub-process as a child process instance.
-	// Applicable when job type is `CALL_PROCESS`.
+	// Applicable when job type is [JobCallProcess].
 	CalledProcess *CalledProcess `json:"calledProcess,omitempty"`
 	// Code of a BPMN error, used to specify or trigger a BPMN error.
-	// Applicable when job type is `SET_ERROR_CODE` or `EXECUTE`.
+	// Applicable when job type is [JobSetErrorCode] or [JobExecute].
 	ErrorCode string `json:"errorCode,omitempty"`
 	// Code of a BPMN escalation, used to specify or trigger a BPMN escalation.
-	// Applicable when job type is `SET_ESCALATION_CODE` or `EXECUTE`.
+	// Applicable when job type is [JobSetEscalationCode] or [JobExecute].
 	EscalationCode string `json:"escalationCode,omitempty"`
 	// Evaluated BPMN element ID to continue with after the exclusive gateway.
-	// Applicable when job type is `EVALUATE_EXCLUSIVE_GATEWAY`.
+	// Applicable when job type is [JobEvaluateExclusiveGateway].
 	ExclusiveGatewayDecision string `json:"exclusiveGatewayDecision,omitempty"`
 	// Evaluated BPMN element IDs to continue with after the inclusive gateway.
-	// Applicable when job type is `EVALUATE_INCLUSIVE_GATEWAY`.
+	// Applicable when job type is [JobEvaluateInclusiveGateway].
 	InclusiveGatewayDecision []string `json:"inclusiveGatewayDecision,omitempty"`
 	// Key, used to correlate a message subscription with a message.
-	// Applicable when job type is `SUBSCRIBE_MESSAGE` or `SET_MESSAGE_CORRELATION_KEY`.
+	// Applicable when job type is [JobSubscribeMessage] or [JobSetMessageCorrelationKey].
 	MessageCorrelationKey string `json:"messageCorrelationKey,omitempty"`
 	// Name of the message to subscribe to.
-	// Applicable when job type is `SUBSCRIBE_MESSAGE`.
+	// Applicable when job type is [JobSubscribeMessage].
 	MessageName string `json:"messageName,omitempty"`
 	// Information, needed for starting a multi-instance.
-	// Applicable when job type is `START_MULTI_INSTANCE`.
+	// Applicable when job type is [JobStartMultiInstance].
 	MultiInstance *MultiInstance `json:"multiInstance,omitempty"`
 	// Name of the signal, used to subscribe or to send a signal.
-	// Applicable when job type is `SUBSCRIBE_SIGNAL` or `SET_SIGNAL_NAME`.
+	// Applicable when job type is [JobSubscribeSignal] or [JobSetSignalName].
 	SignalName string `json:"signalName,omitempty"`
 	// A timer definition.
-	// Applicable when job type is `SET_TIMER`.
+	// Applicable when job type is [JobSetTimer].
 	Timer Timer `json:"timer,omitzero"`
 }
 
