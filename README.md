@@ -1,10 +1,10 @@
 # Docs
 
-[Astro Starlight](https://starlight.astro.build/) based documentation.
+[VitePress](https://vitepress.dev/) based documentation.
 
 ## Develop
 
-To be able to develop, the information about a go-bpmn release must be fetched first.
+1. Fetch information about a go-bpmn release:
 
 Specify the release tag:
 
@@ -20,7 +20,13 @@ curl -L \
 https://github.com/gclaussn/go-bpmn/releases/download/${RELEASE_TAG_NAME}/release.json
 ```
 
-Start the development server:
+2. Generate CLI and daemon documentation:
+
+```sh
+go run cmd/generate-docs/main.go
+```
+
+3. Start the development server:
 
 ```sh
 npm run dev
@@ -43,5 +49,8 @@ npm run preview
 ## Release
 
 - Update `GO_BPMN_VERSION` in [publish.yml](.github/workflows/publish.yml)
+- Update `github.com/gclaussn/go-bpmn` version in [go.mod](go.mod)
+- Run `go mod download`
+- Run `go mod tidy`
 - Update `go-bpmn-docs` version in [package.json](package.json) and [package-lock.json](package-lock.json)
 - Merge changes into **gh-page** branch

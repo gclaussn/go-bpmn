@@ -3,6 +3,10 @@ description: What is go-bpmn?
 outline: deep
 ---
 
+<script setup>
+import Image from './components/Image.vue'
+</script>
+
 # Introduction
 
 go-bpmn is a process engine for executing and automating processes, modeled using the [Business Process Model and Notation](https://www.omg.org/spec/BPMN/2.0/) (BPMN 2.0) standard.
@@ -32,3 +36,19 @@ It is well understood and known for its reliability, performance and good docume
 The process engine stores processes, execution state and data in a PostgreSQL database.
 It makes use of choosen SQL features and concepts like table partitioning, row-level locking, skip locking, conflict actions or information duplication.
 This ensures that information can be looked up efficiently, joins are avoided, and concurrent execution is guaranteed.
+
+## Architecture
+
+...
+
+### Go Embedded engine
+
+<Image src="go-embedded-engine.png" alt="Go embedded engine" />
+
+### Go Remote engine
+
+<Image src="go-remote-engine.png" alt="Go remote engine" />
+
+### Remote engine
+
+<Image src="remote-engine.png" alt="remote engine" />

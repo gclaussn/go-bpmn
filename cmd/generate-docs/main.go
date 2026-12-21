@@ -11,29 +11,20 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const (
-	targetDir = "./src/reference"
-)
-
 func main() {
-	if err := os.MkdirAll(targetDir, 0700); err != nil {
-		log.Fatalf("failed to create reference directory: %v", err)
-	}
-
-	// go-bpmn
-	gCli := generator{newRootCmd: func() *cobra.Command {
+	goBpmn := generator{newRootCmd: func() *cobra.Command {
 		return cli.New("").RootCmd()
 	}}
 
-	gCli.generateDocs("go-bpmn")
+	goBpmn.generate("go-bpmn")
 }
 
 type generator struct {
 	newRootCmd func() *cobra.Command
 }
 
-func (g generator) generateDocs(name string) {
-	mdFileName := targetDir + "/" + name + ".md"
+func (g generator) generate(name string) {
+	mdFileName := "./src" + name + ".md"
 	mdFile, err := os.OpenFile(mdFileName, os.O_WRONLY|os.O_TRUNC, 0700)
 	if err != nil {
 		log.Fatalf("failed to open md file %s: %v", mdFileName, err)
@@ -48,7 +39,7 @@ func (g generator) generateDocs(name string) {
 	b.WriteRune('\n')
 	b.WriteString("---\n")
 
-	g.generateCommandDocs(b, rootCmd, nil)
+	g.generateCommand(b, rootCmd, nil)
 
 	if _, err := mdFile.WriteString(b.String()); err != nil {
 		log.Fatalf("failed to write md file %s: %v", mdFileName, err)
@@ -57,7 +48,7 @@ func (g generator) generateDocs(name string) {
 	defer mdFile.Close()
 }
 
-func (g generator) generateCommandDocs(b *bytes.Buffer, cmd *cobra.Command, tree []string) {
+func (g generator) generateCommand(b *bytes.Buffer, cmd *cobra.Command, tree []string) {
 	if cmd.Hidden {
 		return
 	}
@@ -69,7 +60,7 @@ func (g generator) generateCommandDocs(b *bytes.Buffer, cmd *cobra.Command, tree
 	if len(tree) == 0 {
 		b.WriteString(cmd.Use)
 	} else {
-		b.WriteString(strings.Join(tree, "-"))
+		b.WriteString(strings.Join(tree, " "))
 	}
 
 	b.WriteRune('\n')
@@ -90,6 +81,6 @@ func (g generator) generateCommandDocs(b *bytes.Buffer, cmd *cobra.Command, tree
 
 	for _, child := range cmd.Commands() {
 		childTree := slices.Clone(tree)
-		g.generateCommandDocs(b, child, append(childTree, child.Use))
+		g.generateCommand(b, child, append(childTree, child.Use))
 	}
 }

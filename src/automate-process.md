@@ -65,11 +65,11 @@ For the `curl` and `CLI` examples, the [jq](https://jqlang.org/) command is requ
 
 ## Setup
 
-Connect to, or create an engine (in case of `go`).
+Connect to, or create an engine (in case of `Go`).
 
 ::: code-group
 
-```sh [curl]
+```sh [cURL]
 export GO_BPMN_URL="http://127.0.0.1:8080"
 export GO_BPMN_AUTHORIZATION="..."
 ```
@@ -79,7 +79,7 @@ export GO_BPMN_URL="http://127.0.0.1:8080"
 export GO_BPMN_AUTHORIZATION="..."
 ```
 
-```go [go]
+```go [Go]
 // create process engine, using a PostgreSQL database URL
 e, err := pg.New("postgres://username:password@127.0.0.1:5432/database?search_path=schema")
 if err != nil {
@@ -87,6 +87,20 @@ if err != nil {
 }
 
 defer e.Shutdown()
+```
+
+```go [Go worker]
+// create process engine
+// or connect to process engine, using the HTTP client package
+e := ...
+
+defer e.Shutdown()
+
+// create worker
+w, err := worker.New(e)
+if err != nil {
+  log.Fatalf("failed to create worker: %v", err)
+}
 ```
 
 :::
@@ -97,7 +111,7 @@ To execute an instance of the example process, the process must first be created
 
 ::: code-group
 
-```sh [curl]
+```sh [cURL]
 curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
 -H "Content-Type: application/json" \
@@ -112,7 +126,7 @@ go-bpmn process create \
 --version 2
 ```
 
-```go [go]
+```go [Go]
 // read BPMN XML from file
 bpmnFile, err := os.Open("example.bpmn")
 if err != nil {
@@ -127,7 +141,7 @@ if err != nil {
 }
 
 // create process
-process, err := e.CreateProcess(context.Background(), engine.CreateProcessCmd{
+process, err := e.CreateProcess(context.TODO(), engine.CreateProcessCmd{
   BpmnProcessId: "example",
   BpmnXml:       string(bpmnXml),
   Version:       "1",
@@ -136,6 +150,52 @@ process, err := e.CreateProcess(context.Background(), engine.CreateProcessCmd{
 if err != nil {
   log.Fatalf("failed to create process: %v", err)
 }
+```
+
+```go [Go worker]
+// implement process
+type exampleHandler struct {}
+
+func (h exampleHandler) CreateProcessCmd() (engine.CreateProcessCmd, error) {
+  bpmnFile, err := os.Open("./example.bpmn")
+  if err != nil {
+    return engine.CreateProcessCmd{}, err
+  }
+
+  defer bpmnFile.Close()
+
+  bpmnXml, err := io.ReadAll(bpmnFile)
+  if err != nil {
+    return engine.CreateProcessCmd{}, err
+  }
+
+  return engine.CreateProcessCmd{
+    BpmnProcessId: "example",
+    BpmnXml:       string(bpmnXml),
+    Version:       "1",
+  }, nil
+}
+
+func (h exampleHandler) Handle(mux worker.JobMux) error {
+  // ...
+  return nil
+}
+
+// register handler
+exampleProcess, err := w.Register(exampleHandler{})
+if err != nil {
+  log.Fatalf("failed to register example handler: %v", err)
+}
+
+// run worker
+w.Start()
+
+signalC := make(chan os.Signal, 1)
+signal.Notify(signalC, os.Interrupt, syscall.SIGTERM)
+
+<-signalC
+
+w.Stop(context.TODO())
 ```
 
 :::
@@ -149,7 +209,7 @@ In this example, the initial process data is provided as variable `xory`, a JSON
 
 ::: code-group
 
-```sh [curl]
+```sh [cURL]
 curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
 -H "Content-Type: application/json" \
@@ -167,15 +227,25 @@ go-bpmn process-instance create \
 --format json > process-instance.json && cat process-instance.json
 ```
 
-```go [go]
-processInstance, err := e.CreateProcessInstance(context.Background(), engine.CreateProcessInstanceCmd{
+```go [Go]
+processInstance, err := e.CreateProcessInstance(context.TODO(), engine.CreateProcessInstanceCmd{
   BpmnProcessId: "example",
-  Variables: []engine.VariableData{
+  Variables: []engine.ProcessVariable{
     {Name: "xory", Data: &engine.Data{Encoding: "json", Value: "x"}},
   },
   Version:  "1",
   WorkerId: "go",
 })
+if err != nil {
+  log.Fatalf("failed to create process instance: %v", err)
+}
+```
+
+```go [Go worker]
+variables := worker.NewProcessVariables()
+variables.Put("xory", "x")
+
+processInstance, err := exampleProcess.CreateProcessInstance(context.TODO(), variables)
 if err != nil {
   log.Fatalf("failed to create process instance: %v", err)
 }
@@ -194,7 +264,7 @@ Lock job to allow an exclusive job execution:
 
 ::: code-group
 
-```sh [curl]
+```sh [cURL]
 jq '{"processIds": [.processId], "partition": .partition, "processInstanceId": .id, "limit": 1, "workerId": "curl"}' process-instance.json |\
 curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
@@ -212,8 +282,8 @@ go-bpmn job lock \
 --format json > locked-jobs.json && cat locked-jobs.json
 ```
 
-```go [go]
-lockedJobs, err := e.LockJobs(context.Background(), engine.LockJobsCmd{
+```go [Go]
+lockedJobs, err := e.LockJobs(context.TODO(), engine.LockJobsCmd{
   Partition:         processInstance.Partition,
   ProcessIds:        []int32{processInstance.ProcessId},
   ProcessInstanceId: processInstance.Id,
@@ -233,7 +303,7 @@ Get variables of process instance (to make an decision):
 
 ::: code-group
 
-```sh [curl]
+```sh [cURL]
 curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
 "${GO_BPMN_URL}/process-instances/$(jq -r '.partition' process-instance.json)/$(jq '.id' process-instance.json)/variables"
@@ -245,8 +315,8 @@ go-bpmn process-instance get-variables \
 --id $(jq '.id' process-instance.json)
 ```
 
-```go [go]
-variables, err := e.GetProcessVariables(context.Background(), engine.GetProcessVariablesCmd{
+```go [Go]
+variables, err := e.GetProcessVariables(context.TODO(), engine.GetProcessVariablesCmd{
   Partition:         processInstance.Partition,
   ProcessInstanceId: processInstance.Id,
 })
@@ -261,7 +331,7 @@ Complete job with an exclusive gateway decision:
 
 ::: code-group
 
-```sh [curl]
+```sh [cURL]
 curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
 -H "Content-Type: application/json" \
@@ -276,8 +346,8 @@ go-bpmn job complete evaluate-exclusive-gateway \
 --id $(jq '.[0].id' locked-jobs.json)
 ```
 
-```go [go]
-completedJob, err := e.CompleteJob(context.Background(), engine.CompleteJobCmd{
+```go [Go]
+completedJob, err := e.CompleteJob(context.TODO(), engine.CompleteJobCmd{
   Partition: lockedJobs[0].Partition,
   Id:        lockedJobs[0].Id,
   Completion: &engine.JobCompletion{
@@ -287,6 +357,17 @@ completedJob, err := e.CompleteJob(context.Background(), engine.CompleteJobCmd{
 })
 if err != nil {
   log.Fatalf("failed to complete job: %v", err)
+}
+```
+
+```go [Go worker]
+func (h exclusiveGateway) Handle(mux worker.JobMux) error {
+	mux.EvaluateExclusiveGateway("fork", h.evaluateFork)
+	return nil
+}
+
+func (h exclusiveGateway) evaluateFork(jc *worker.JobContext) (string, error) {
+	return "join", nil
 }
 ```
 
@@ -303,7 +384,7 @@ Lock job to allow an exclusive job execution:
 
 ::: code-group
 
-```sh [curl]
+```sh [cURL]
 jq '{"processIds": [.processId], "partition": .partition, "processInstanceId": .id, "limit": 1, "workerId": "curl"}' process-instance.json |\
 curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
@@ -321,8 +402,8 @@ go-bpmn job lock \
 --format json > locked-jobs.json && cat locked-jobs.json
 ```
 
-```go [go]
-lockedJobs, err := e.LockJobs(context.Background(), engine.LockJobsCmd{
+```go [Go]
+lockedJobs, err := e.LockJobs(context.TODO(), engine.LockJobsCmd{
   Partition:         processInstance.Partition,
   ProcessIds:        []int32{processInstance.ProcessId},
   ProcessInstanceId: processInstance.Id,
@@ -342,7 +423,7 @@ Complete job and set process variable `result`:
 
 ::: code-group
 
-```sh [curl]
+```sh [cURL]
 curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
 -H "Content-Type: application/json" \
@@ -358,11 +439,11 @@ go-bpmn job complete execute \
 --pv-encoding result="json"
 ```
 
-```go [go]
-completedJob, err := e.CompleteJob(context.Background(), engine.CompleteJobCmd{
+```go [Go]
+completedJob, err := e.CompleteJob(context.TODO(), engine.CompleteJobCmd{
   Partition: lockedJobs[0].Partition,
   Id:        lockedJobs[0].Id,
-  ProcessVariables: []engine.VariableData{
+  ProcessVariables: []engine.ProcessVariable{
     {Name: "result", Data: &engine.Data{Encoding: "json", Value: "x done"}},
   },
   WorkerId: "go",
@@ -378,7 +459,7 @@ Verify that process instance is in state `COMPLETED`:
 
 ::: code-group
 
-```sh [curl]
+```sh [cURL]
 jq '{"partition": .partition, "id": .id}' process-instance.json |\
 curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
@@ -393,10 +474,10 @@ go-bpmn process-instance query \
 --id $(jq '.id' process-instance.json)
 ```
 
-```go [go]
+```go [Go]
 q := e.CreateQuery()
 
-results, err := q.QueryProcessInstances(context.Background(), engine.ProcessInstanceCriteria{
+results, err := q.QueryProcessInstances(context.TODO(), engine.ProcessInstanceCriteria{
   Partition: processInstance.Partition,
   Id:        processInstance.Id,
 })

@@ -21,4 +21,4 @@ pnpm-debug.log*
 openapi.html
 openapi.yaml
 src/assets/release.json
-src/reference/go-bpmn.md
+src/go-bpmn.md
