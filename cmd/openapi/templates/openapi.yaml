@@ -122,9 +122,9 @@ components:
       properties:
     {{- range $property := $schema.Properties}}
         {{$property.Name}}:
-      {{- if not $property.TypeReference}}
           description: >
             {{- or $property.Description "" | indent 12}}
+      {{- if not $property.TypeReference}}
           type: {{$property.Type}}
         {{- if $property.Format}}
           format: {{$property.Format}}
