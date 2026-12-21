@@ -107,6 +107,7 @@ function sidebar(): DefaultTheme.SidebarItem[] {
       items: [
         { text: 'BPMN 2.0', link: 'bpmn20' },
         { text: 'API documentation', link: 'api-documentation' },
+        { text: 'go-bpmn', link: 'reference/go-bpmn' }
       ]
     },
   ]

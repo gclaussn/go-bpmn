@@ -15,7 +15,7 @@ Connection string examples and connection pool variables can be found in the [pg
 After a PostgreSQL database connection is configured, the daemon can be started:
 
 ```sh
-go-bpmn-pgd run
+go-bpmn-pgd
 ```
 
 ## Configuration

@@ -19,8 +19,9 @@ curl -L \
 https://github.com/gclaussn/go-bpmn/releases/download/${RELEASE_TAG_NAME}/go-bpmn-openapi.yaml
 
 # build OpenAPI docs
-npx --yes @redocly/cli build-docs \
+npx --yes @redocly/cli@2.91.0 build-docs \
 --title "go-bpmn HTTP API (${RELEASE_TAG_NAME})" \
+--openapi.hidePropertiesPrefix=true \
 --output openapi.html \
 openapi.yaml
 

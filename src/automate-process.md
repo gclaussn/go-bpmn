@@ -195,7 +195,7 @@ Lock job to allow an exclusive job execution:
 ::: code-group
 
 ```sh [curl]
-jq '{"partition": .partition, "processInstanceId": .id, "limit": 1, "workerId": "curl"}' process-instance.json |\
+jq '{"processIds": [.processId], "partition": .partition, "processInstanceId": .id, "limit": 1, "workerId": "curl"}' process-instance.json |\
 curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
 -H "Content-Type: application/json" \
@@ -207,6 +207,7 @@ curl -s \
 ```sh [CLI]
 go-bpmn job lock \
 --partition $(jq -r '.partition' process-instance.json) \
+--process-id $(jq '.processId' process-instance.json) \
 --process-instance-id $(jq '.id' process-instance.json) \
 --format json > locked-jobs.json && cat locked-jobs.json
 ```
@@ -214,6 +215,7 @@ go-bpmn job lock \
 ```go [go]
 lockedJobs, err := e.LockJobs(context.Background(), engine.LockJobsCmd{
   Partition:         processInstance.Partition,
+  ProcessIds:        []int32{processInstance.ProcessId},
   ProcessInstanceId: processInstance.Id,
   WorkerId:          "go",
 })
@@ -302,7 +304,7 @@ Lock job to allow an exclusive job execution:
 ::: code-group
 
 ```sh [curl]
-jq '{"partition": .partition, "processInstanceId": .id, "limit": 1, "workerId": "curl"}' process-instance.json |\
+jq '{"processIds": [.processId], "partition": .partition, "processInstanceId": .id, "limit": 1, "workerId": "curl"}' process-instance.json |\
 curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
 -H "Content-Type: application/json" \
@@ -314,6 +316,7 @@ curl -s \
 ```sh [CLI]
 go-bpmn job lock \
 --partition $(jq -r '.partition' process-instance.json) \
+--process-id $(jq '.processId' process-instance.json) \
 --process-instance-id $(jq '.id' process-instance.json) \
 --format json > locked-jobs.json && cat locked-jobs.json
 ```
@@ -321,6 +324,7 @@ go-bpmn job lock \
 ```go [go]
 lockedJobs, err := e.LockJobs(context.Background(), engine.LockJobsCmd{
   Partition:         processInstance.Partition,
+  ProcessIds:        []int32{processInstance.ProcessId},
   ProcessInstanceId: processInstance.Id,
   WorkerId:          "go",
 })
