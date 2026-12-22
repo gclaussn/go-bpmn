@@ -81,6 +81,7 @@ export GO_BPMN_AUTHORIZATION="..."
 
 ```go [Go]
 // create process engine, using a PostgreSQL database URL
+// or connect to process engine, using the HTTP client package
 e, err := pg.New("postgres://username:password@127.0.0.1:5432/database?search_path=schema")
 if err != nil {
   log.Fatalf("failed to create process engine: %v", err)
@@ -90,9 +91,12 @@ defer e.Shutdown()
 ```
 
 ```go [Go worker]
-// create process engine
-// or connect to process engine, using the HTTP client package
-e := ...
+// connect to process engine, using the HTTP client package
+// or create process engine, using a PostgreSQL database URL
+e, err := client.New("http://127.0.0.1:8080", authorization)
+if err != nil {
+  log.Fatalf("failed to create HTTP client: %v", err)
+}
 
 defer e.Shutdown()
 
@@ -361,13 +365,31 @@ if err != nil {
 ```
 
 ```go [Go worker]
-func (h exclusiveGateway) Handle(mux worker.JobMux) error {
-	mux.EvaluateExclusiveGateway("fork", h.evaluateFork)
-	return nil
+func (h exampleHandler) Handle(mux worker.JobMux) error {
+  mux.EvaluateExclusiveGateway("fork", h.evaluateFork)
+  // ...
+  return nil
 }
 
-func (h exclusiveGateway) evaluateFork(jc *worker.JobContext) (string, error) {
-	return "join", nil
+func (h exampleHandler) evaluateFork(jc *worker.JobContext) (string, error) {
+  processVariables, err := jc.ProcessVariables()
+  if err != nil {
+    return err
+  }
+
+  variable, _ := processVariables.Get("xory")
+
+  var xory string
+  if err := variable.Decode(jc, &xory); err != nil {
+    return err
+  }
+
+  // depending on process variable xory, continue with BPMN element doX or doY
+  if xory == "x" {
+    return "doX", nil
+  } else {
+    return "doY", nil
+  }
 }
 ```
 
@@ -428,14 +450,14 @@ curl -s \
 -H "Authorization: ${GO_BPMN_AUTHORIZATION}" \
 -H "Content-Type: application/json" \
 -X PATCH ${GO_BPMN_URL}/jobs/$(jq -r '.jobs[0].partition' locked-jobs.json)/$(jq '.jobs[0].id' locked-jobs.json)/complete \
--d '{"processVariables": [{"name": "result", "data": {"encoding": "json", "value": "x done"}}], "workerId": "curl"}'
+-d '{"processVariables": [{"name": "result", "data": {"encoding": "json", "value": "x"}}], "workerId": "curl"}'
 ```
 
 ```sh [CLI]
 go-bpmn job complete execute \
 --partition $(jq -r '.[0].partition' locked-jobs.json) \
 --id $(jq '.[0].id' locked-jobs.json) \
---pv result="x done" \
+--pv result="x" \
 --pv-encoding result="json"
 ```
 
@@ -444,12 +466,29 @@ completedJob, err := e.CompleteJob(context.TODO(), engine.CompleteJobCmd{
   Partition: lockedJobs[0].Partition,
   Id:        lockedJobs[0].Id,
   ProcessVariables: []engine.ProcessVariable{
-    {Name: "result", Data: &engine.Data{Encoding: "json", Value: "x done"}},
+    {Name: "result", Data: &engine.Data{Encoding: "json", Value: "x"}},
   },
   WorkerId: "go",
 })
 if err != nil {
   log.Fatalf("failed to complete job: %v", err)
+}
+```
+
+```go [Go worker]
+func (h exampleHandler) Handle(mux worker.JobMux) error {
+  // ...
+  mux.Execute("doX", h.doX)
+  return nil
+}
+
+func (h exampleHandler) doX(jc *worker.JobContext) error {
+  processVariables := worker.NewProcessVariables()
+  processVariables.Put("result", "x")
+
+  jc.SetProcessVariables(processVariables)
+
+  return nil
 }
 ```
 

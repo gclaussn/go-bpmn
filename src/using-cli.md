@@ -55,6 +55,9 @@ The debug output, includes HTTP method, URL, request body, status code, response
   "version": "1",
   "workerId": "go-bpmn"
 }
+```
+
+```
 2025/05/24 13:15:15 status code: 404
 2025/05/24 13:15:15 response headers:
 2025/05/24 13:15:15 Content-Length: 123
@@ -67,5 +70,8 @@ The debug output, includes HTTP method, URL, request body, status code, response
   "title": "failed to create process instance",
   "detail": "process example:1 could not be found"
 }
+```
+
+```
 Error: failed to create process instance: process example:1 could not be found
 ```
