@@ -1,6 +1,8 @@
 package common
 
 import (
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/gclaussn/go-bpmn/engine"
@@ -41,7 +43,7 @@ func (v *Partition) Set(s string) error {
 }
 
 func (v Partition) String() string {
-	return engine.Partition(v).String()
+	return "" // no default in usage
 }
 
 func (v Partition) Type() string {
@@ -62,7 +64,7 @@ func (v *Time) Set(s string) error {
 }
 
 func (v Time) String() string {
-	return time.Time(v).Format(time.RFC3339)
+	return "" // no default in usage
 }
 
 func (v Time) Time() time.Time {
@@ -71,4 +73,88 @@ func (v Time) Time() time.Time {
 
 func (v Time) Type() string {
 	return "time"
+}
+
+// VariableBpmnElementIdMap is a flag value for a mapping between variable names and BPMN element IDs.
+type VariableBpmnElementIdMap map[string]string
+
+func (v VariableBpmnElementIdMap) Set(s string) error {
+	split := strings.SplitN(s, "=", 2)
+	if len(split) == 2 {
+		v[split[0]] = split[1]
+	} else {
+		v[split[0]] = ""
+	}
+	return nil
+}
+
+func (v VariableBpmnElementIdMap) String() string {
+	return "" // no default in usage
+}
+
+func (v VariableBpmnElementIdMap) Type() string {
+	return "name=bpmnElementId"
+}
+
+// VariableEncodingMap is a flag value for a mapping between variable names and encodings.
+type VariableEncodingMap map[string]string
+
+func (v VariableEncodingMap) Set(s string) error {
+	split := strings.SplitN(s, "=", 2)
+	if len(split) != 2 {
+		return fmt.Errorf("variable %s: encoding is not set", split[0])
+	}
+
+	v[split[0]] = split[1]
+	return nil
+}
+
+func (v VariableEncodingMap) String() string {
+	return "" // no default in usage
+}
+
+func (v VariableEncodingMap) Type() string {
+	return "name=encoding"
+}
+
+// VariableEncryptedMap is a flag value for a mapping between variable names and encrypted flags.
+type VariableEncryptedMap map[string]string
+
+func (v VariableEncryptedMap) Set(s string) error {
+	split := strings.SplitN(s, "=", 2)
+	if len(split) != 2 {
+		return fmt.Errorf("variable %s: encrypted is not set", split[0])
+	}
+
+	v[split[0]] = split[1]
+	return nil
+}
+
+func (v VariableEncryptedMap) String() string {
+	return "" // no default in usage
+}
+
+func (v VariableEncryptedMap) Type() string {
+	return "name=encrypted"
+}
+
+// VariableValueMap is a flag value for a mapping between variable names and values.
+type VariableValueMap map[string]string
+
+func (v VariableValueMap) Set(s string) error {
+	split := strings.SplitN(s, "=", 2)
+	if len(split) == 2 {
+		v[split[0]] = split[1]
+	} else {
+		v[split[0]] = ""
+	}
+	return nil
+}
+
+func (v VariableValueMap) String() string {
+	return "" // no default in usage
+}
+
+func (v VariableValueMap) Type() string {
+	return "name=value"
 }

@@ -33,6 +33,9 @@ import (
 	"github.com/spf13/pflag"
 )
 
+//go:embed usage.tpl
+var usageTemplate string
+
 //go:embed info.tpl
 var infoTemplate string
 
@@ -73,7 +76,7 @@ func newRootCmd(cli *Cli) *cobra.Command {
 
 	c := cobra.Command{
 		Use:          "go-bpmn",
-		Short:        "A client for go-bpmn HTTP servers",
+		Short:        "A command-line client for go-bpmn HTTP servers",
 		SilenceUsage: true,
 		PersistentPreRunE: func(c *cobra.Command, _ []string) error {
 			if _, ok := c.Annotations[common.AnnotationEngine]; !ok {
@@ -165,6 +168,8 @@ func newRootCmd(cli *Cli) *cobra.Command {
 		newSetTimeCmd(),
 		newVersionCmd(cli),
 	)
+
+	c.SetUsageTemplate(usageTemplate)
 
 	c.SetHelpCommand(&cobra.Command{
 		Use:    "no-help",

@@ -19,6 +19,23 @@ var (
 	AnnotationEngineMap = map[string]string{AnnotationEngine: ""}
 )
 
+func NewElementVariables() ElementVariables {
+	return ElementVariables{
+		BpmnElementIdMap: make(VariableBpmnElementIdMap),
+		EncodingMap:      make(VariableEncodingMap),
+		EncryptedMap:     make(VariableEncryptedMap),
+		ValueMap:         make(VariableValueMap),
+	}
+}
+
+func NewProcessVariables() ProcessVariables {
+	return ProcessVariables{
+		EncodingMap:  make(VariableEncodingMap),
+		EncryptedMap: make(VariableEncryptedMap),
+		ValueMap:     make(VariableValueMap),
+	}
+}
+
 func FlagQueryOptions(cmd *cobra.Command, options *engine.QueryOptions) {
 	cmd.Flags().IntVar(&options.Limit, "limit", 100, "Maximum number of results to return")
 	cmd.Flags().IntVar(&options.Offset, "offset", 0, "Number of results to skip, before returning any result")
@@ -65,10 +82,10 @@ func Tags(tagMap map[string]string) []engine.Tag {
 }
 
 type ElementVariables struct {
-	BpmnElementIdMap map[string]string
-	EncodingMap      map[string]string
-	EncryptedMap     map[string]string
-	ValueMap         map[string]string
+	BpmnElementIdMap VariableBpmnElementIdMap
+	EncodingMap      VariableEncodingMap
+	EncryptedMap     VariableEncryptedMap
+	ValueMap         VariableValueMap
 }
 
 func (v ElementVariables) Variables() ([]engine.ElementVariable, error) {
@@ -99,8 +116,7 @@ func (v ElementVariables) Variables() ([]engine.ElementVariable, error) {
 		}
 
 		var isEncrypted bool
-		encrypted, ok := v.EncryptedMap[name]
-		if ok {
+		if encrypted, ok := v.EncryptedMap[name]; ok {
 			b, err := strconv.ParseBool(encrypted)
 			if err != nil {
 				return nil, fmt.Errorf("variable %s: encrypted %s is not a boolean", name, encrypted)
@@ -131,9 +147,9 @@ func (v ElementVariables) Variables() ([]engine.ElementVariable, error) {
 }
 
 type ProcessVariables struct {
-	EncodingMap  map[string]string
-	EncryptedMap map[string]string
-	ValueMap     map[string]string
+	EncodingMap  VariableEncodingMap
+	EncryptedMap VariableEncryptedMap
+	ValueMap     VariableValueMap
 }
 
 func (v ProcessVariables) Variables() ([]engine.ProcessVariable, error) {
@@ -163,8 +179,7 @@ func (v ProcessVariables) Variables() ([]engine.ProcessVariable, error) {
 		}
 
 		var isEncrypted bool
-		encrypted, ok := v.EncryptedMap[name]
-		if ok {
+		if encrypted, ok := v.EncryptedMap[name]; ok {
 			b, err := strconv.ParseBool(encrypted)
 			if err != nil {
 				return nil, fmt.Errorf("variable %s: encrypted %s is not a boolean", name, encrypted)

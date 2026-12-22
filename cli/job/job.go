@@ -28,9 +28,12 @@ func NewCmd() *cobra.Command {
 		RunE:  common.Help,
 	}
 
+	processVariables := common.NewProcessVariables()
+	elementVariables := common.NewElementVariables()
+
 	c.AddCommand(
-		newCompleteCmd(),
-		newFailCmd(),
+		newCompleteCmd(processVariables, elementVariables),
+		newFailCmd(processVariables, elementVariables),
 		newLockCmd(),
 		newUnlockCmd(),
 		newQueryCmd(),
@@ -39,7 +42,7 @@ func NewCmd() *cobra.Command {
 	return &c
 }
 
-func newCompleteCmd() *cobra.Command {
+func newCompleteCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	c := cobra.Command{
 		Use:   "complete",
 		Short: "Complete a job",
@@ -47,32 +50,30 @@ func newCompleteCmd() *cobra.Command {
 	}
 
 	c.AddCommand(
-		newCallProcessCmd(),
-		newEndMultiInstanceCmd(),
-		newEvaluateExclusiveGatewayCmd(),
-		newEvaluateInclusiveGatewayCmd(),
-		newExecuteCmd(),
-		newPassVariablesCmd(),
-		newSetErrorCodeCmd(),
-		newSetEscalationCodeCmd(),
-		newSetMessageCorrelationKeyCmd(),
-		newSetSignalNameCmd(),
-		newSetTimerCmd(),
-		newStartMultiInstanceCmd(),
-		newSubscribeMessageCmd(),
-		newSubscribeSignalCmd(),
+		newCallProcessCmd(processVariables, elementVariables),
+		newEndMultiInstanceCmd(processVariables, elementVariables),
+		newEvaluateExclusiveGatewayCmd(processVariables, elementVariables),
+		newEvaluateInclusiveGatewayCmd(processVariables, elementVariables),
+		newExecuteCmd(processVariables, elementVariables),
+		newPassVariablesCmd(processVariables, elementVariables),
+		newSetErrorCodeCmd(processVariables, elementVariables),
+		newSetEscalationCodeCmd(processVariables, elementVariables),
+		newSetMessageCorrelationKeyCmd(processVariables, elementVariables),
+		newSetSignalNameCmd(processVariables, elementVariables),
+		newSetTimerCmd(processVariables, elementVariables),
+		newStartMultiInstanceCmd(processVariables, elementVariables),
+		newSubscribeMessageCmd(processVariables, elementVariables),
+		newSubscribeSignalCmd(processVariables, elementVariables),
 	)
 
 	return &c
 }
 
-func newFailCmd() *cobra.Command {
+func newFailCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		processVariables common.ProcessVariables
-		retryTimer       common.ISO8601Duration
+		retryTimer common.ISO8601Duration
 
 		cmd engine.CompleteJobCmd
 

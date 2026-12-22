@@ -78,7 +78,7 @@ func newSetVariablesCmd() *cobra.Command {
 	var (
 		partition common.Partition
 
-		variables common.ElementVariables
+		variables = common.NewElementVariables()
 
 		cmd engine.SetElementVariablesCmd
 	)
@@ -106,10 +106,10 @@ func newSetVariablesCmd() *cobra.Command {
 	c.Flags().VarP(&partition, "partition", "p", "Element instance partition")
 	c.Flags().Int32VarP(&cmd.ElementInstanceId, "id", "i", 0, "Element instance ID")
 
-	c.Flags().StringToStringVar(&variables.BpmnElementIdMap, "variable-bpmn-element-id", nil, "Variable to set or delete\nBPMN element ID to determine the variable's scope")
-	c.Flags().StringToStringVar(&variables.EncodingMap, "variable-encoding", nil, "Variable to set or delete\nEncoding of the value - e.g. `json`")
-	c.Flags().StringToStringVar(&variables.EncryptedMap, "variable-encrypted", nil, "Variable to set or delete\nDetermines if a value is encrypted before it is stored")
-	c.Flags().StringToStringVar(&variables.ValueMap, "variable", nil, "Variable to set or delete\nData value, encoded as a string")
+	c.Flags().Var(&variables.ValueMap, "variable", "Variable to set or delete at element instance scope\nValue, encoded as a string")
+	c.Flags().Var(&variables.BpmnElementIdMap, "variable-bpmn-element-id", "BPMN element ID to determine a variable's scope")
+	c.Flags().Var(&variables.EncodingMap, "variable-encoding", "Value encoding - e.g. json")
+	c.Flags().Var(&variables.EncryptedMap, "variable-encrypted", "Determines if a value is encrypted before it is stored")
 
 	c.MarkFlagRequired("partition")
 	c.MarkFlagRequired("id")

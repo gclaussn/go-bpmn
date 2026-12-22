@@ -43,7 +43,7 @@ func NewCmd() *cobra.Command {
 func newCreateCmd() *cobra.Command {
 	var (
 		tagMap    map[string]string
-		variables common.ProcessVariables
+		variables = common.NewProcessVariables()
 
 		cmd engine.CreateProcessInstanceCmd
 
@@ -78,9 +78,9 @@ func newCreateCmd() *cobra.Command {
 	c.Flags().StringVar(&cmd.BpmnProcessId, "bpmn-process-id", "", "BPMN ID of an existing process")
 	c.Flags().StringVar(&cmd.CorrelationKey, "correlation-key", "", "Optional key, used to correlate a process instance with a business entity")
 	c.Flags().StringToStringVarP(&tagMap, "tag", "t", nil, "Tags")
-	c.Flags().StringToStringVar(&variables.EncodingMap, "variable-encoding", nil, "Variable to set at process instance scope\nEncoding of the value - e.g. `json`")
-	c.Flags().StringToStringVar(&variables.EncryptedMap, "variable-encrypted", nil, "Variable to set at process instance scope\nDetermines if a value is encrypted before it is stored")
-	c.Flags().StringToStringVar(&variables.ValueMap, "variable", nil, "Variable to set at process instance scope\nData value, encoded as a string")
+	c.Flags().Var(&variables.ValueMap, "variable", "Variable to set at process instance scope\nValue, encoded as a string")
+	c.Flags().Var(&variables.EncodingMap, "variable-encoding", "Value encoding - e.g. json")
+	c.Flags().Var(&variables.EncryptedMap, "variable-encrypted", "Determines if a value is encrypted before it is stored")
 	c.Flags().StringVar(&cmd.Version, "version", "", "Version of an existing process")
 
 	formatter.Flag(&c)
@@ -163,7 +163,7 @@ func newSetVariablesCmd() *cobra.Command {
 	var (
 		partition common.Partition
 
-		variables common.ProcessVariables
+		variables = common.NewProcessVariables()
 
 		cmd engine.SetProcessVariablesCmd
 	)
@@ -191,9 +191,9 @@ func newSetVariablesCmd() *cobra.Command {
 	c.Flags().VarP(&partition, "partition", "p", "Process instance partition")
 	c.Flags().Int32VarP(&cmd.ProcessInstanceId, "id", "i", 0, "Process instance ID")
 
-	c.Flags().StringToStringVar(&variables.EncodingMap, "variable-encoding", nil, "Variable to set or delete at process instance scope\nEncoding of the value - e.g. `json`")
-	c.Flags().StringToStringVar(&variables.EncryptedMap, "variable-encrypted", nil, "Variable to set or delete at process instance scope\nDetermines if a value is encrypted before it is stored")
-	c.Flags().StringToStringVar(&variables.ValueMap, "variable", nil, "Variable to set or delete at process instance scope\nData value, encoded as a string")
+	c.Flags().Var(&variables.ValueMap, "variable", "Variable to set or delete at process instance scope\nValue, encoded as a string")
+	c.Flags().Var(&variables.EncodingMap, "variable-encoding", "Value encoding - e.g. json")
+	c.Flags().Var(&variables.EncryptedMap, "variable-encrypted", "Determines if a value is encrypted before it is stored")
 
 	c.MarkFlagRequired("partition")
 	c.MarkFlagRequired("id")

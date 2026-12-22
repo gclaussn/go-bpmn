@@ -37,8 +37,8 @@ func newUpdateCmd() *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		processVariables common.ProcessVariables
+		elementVariables = common.NewElementVariables()
+		processVariables = common.NewProcessVariables()
 		tagMap           map[string]string
 
 		cmd engine.UpdateUserTaskCmd
@@ -83,16 +83,16 @@ func newUpdateCmd() *cobra.Command {
 
 	c.Flags().IntVarP(&cmd.Revision, "revision", "r", 0, "User task revision that should be updated")
 
-	c.Flags().StringToStringVar(&elementVariables.BpmnElementIdMap, "ev-bpmn-element-id", nil, "Variable to set or delete at element instance scope\nBPMN element ID to determine the variable's scope")
-	c.Flags().StringToStringVar(&elementVariables.EncodingMap, "ev-encoding", nil, "Variable to set or delete at element instance scope\nEncoding of the value - e.g. `json`")
-	c.Flags().StringToStringVar(&elementVariables.EncryptedMap, "ev-encrypted", nil, "Variable to set or delete at element instance scope\nDetermines if a value is encrypted before it is stored")
-	c.Flags().StringToStringVar(&elementVariables.ValueMap, "ev", nil, "Variable to set or delete at element instance scope\nData value, encoded as a string")
+	c.Flags().Var(&elementVariables.ValueMap, "ev", "Variable to set or delete at element instance scope\nValue, encoded as a string")
+	c.Flags().Var(&elementVariables.BpmnElementIdMap, "ev-bpmn-element-id", "BPMN element ID to determine a variable's scope")
+	c.Flags().Var(&elementVariables.EncodingMap, "ev-encoding", "Value encoding - e.g. json")
+	c.Flags().Var(&elementVariables.EncryptedMap, "ev-encrypted", "Determines if a value is encrypted before it is stored")
 	c.Flags().StringVar(&cmd.ErrorCode, "error-code", "", "Code of a BPMN error, used to throw an error")
 	c.Flags().StringVar(&cmd.EscalationCode, "escalation-code", "", "Code of a BPMN escalation, used to escalate a user task")
 	c.Flags().BoolVar(&cmd.IsCompleted, "completed", false, "Determines if a user task is completed and the execution is continued")
-	c.Flags().StringToStringVar(&processVariables.EncodingMap, "pv-encoding", nil, "Variable to set or delete at process instance scope\nEncoding of the value - e.g. `json`")
-	c.Flags().StringToStringVar(&processVariables.EncryptedMap, "pv-encrypted", nil, "Variable to set or delete at process instance scope\nDetermines if a value is encrypted before it is stored")
-	c.Flags().StringToStringVar(&processVariables.ValueMap, "pv", nil, "Variable to set or delete at process instance scope\nData value, encoded as a string")
+	c.Flags().Var(&processVariables.ValueMap, "pv", "Variable to set or delete at process instance scope\nValue, encoded as a string")
+	c.Flags().Var(&processVariables.EncodingMap, "pv-encoding", "Value encoding - e.g. json")
+	c.Flags().Var(&processVariables.EncryptedMap, "pv-encrypted", "Determines if a value is encrypted before it is stored")
 	c.Flags().StringToStringVarP(&tagMap, "tag", "t", nil, "Tags - for a tag deletion, no value must be provided")
 
 	formatter.Flag(&c)

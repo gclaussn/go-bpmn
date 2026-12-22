@@ -8,16 +8,14 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func newCallProcessCmd() *cobra.Command {
+func newCallProcessCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables       common.ElementVariables
 		calledProcess          engine.CalledProcess
 		calledProcessTagMap    map[string]string
-		calledProcessVariables common.ProcessVariables
+		calledProcessVariables = common.NewProcessVariables()
 		completion             engine.JobCompletion
-		processVariables       common.ProcessVariables
 
 		cmd engine.CompleteJobCmd
 
@@ -72,9 +70,9 @@ func newCallProcessCmd() *cobra.Command {
 	c.Flags().StringVar(&calledProcess.BpmnProcessId, "bpmn-process-id", "", "BPMN ID of the process to call")
 	c.Flags().StringVar(&calledProcess.CorrelationKey, "correlation-key", "", "Optional key, used to correlate the child process instance with a business entity")
 	c.Flags().StringToStringVar(&calledProcessTagMap, "tag", nil, "Tags to apply to the child process instance")
-	c.Flags().StringToStringVar(&calledProcessVariables.EncodingMap, "variable-encoding", nil, "Variables to set at child process instance scope\nEncoding of the value - e.g. `json`")
-	c.Flags().StringToStringVar(&calledProcessVariables.EncryptedMap, "variable-encrypted", nil, "Variables to set at child process instance scope\nDetermines if a value is encrypted before it is stored")
-	c.Flags().StringToStringVar(&calledProcessVariables.ValueMap, "variable", nil, "Variables to set at child process instance scope\nData value, encoded as a string")
+	c.Flags().Var(&calledProcessVariables.ValueMap, "variable", "Variables to set at child process instance scope\nValue, encoded as a string")
+	c.Flags().Var(&calledProcessVariables.EncodingMap, "variable-encoding", "Value encoding - e.g. json")
+	c.Flags().Var(&calledProcessVariables.EncryptedMap, "variable-encrypted", "Determines if a value is encrypted before it is stored")
 	c.Flags().StringVar(&calledProcess.Version, "version", "", "Version of the process to call")
 
 	flagCompleteVariables(&c, &elementVariables, &processVariables)
@@ -87,12 +85,9 @@ func newCallProcessCmd() *cobra.Command {
 	return &c
 }
 
-func newEndMultiInstanceCmd() *cobra.Command {
+func newEndMultiInstanceCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
-
-		elementVariables common.ElementVariables
-		processVariables common.ProcessVariables
 
 		cmd engine.CompleteJobCmd
 
@@ -143,13 +138,11 @@ func newEndMultiInstanceCmd() *cobra.Command {
 	return &c
 }
 
-func newEvaluateExclusiveGatewayCmd() *cobra.Command {
+func newEvaluateExclusiveGatewayCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		processVariables common.ProcessVariables
+		completion engine.JobCompletion
 
 		cmd engine.CompleteJobCmd
 
@@ -204,13 +197,11 @@ func newEvaluateExclusiveGatewayCmd() *cobra.Command {
 	return &c
 }
 
-func newEvaluateInclusiveGatewayCmd() *cobra.Command {
+func newEvaluateInclusiveGatewayCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		processVariables common.ProcessVariables
+		completion engine.JobCompletion
 
 		cmd engine.CompleteJobCmd
 
@@ -265,13 +256,11 @@ func newEvaluateInclusiveGatewayCmd() *cobra.Command {
 	return &c
 }
 
-func newExecuteCmd() *cobra.Command {
+func newExecuteCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		processVariables common.ProcessVariables
+		completion engine.JobCompletion
 
 		cmd engine.CompleteJobCmd
 
@@ -326,12 +315,9 @@ func newExecuteCmd() *cobra.Command {
 	return &c
 }
 
-func newPassVariablesCmd() *cobra.Command {
+func newPassVariablesCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
-
-		elementVariables common.ElementVariables
-		processVariables common.ProcessVariables
 
 		cmd engine.CompleteJobCmd
 
@@ -382,13 +368,11 @@ func newPassVariablesCmd() *cobra.Command {
 	return &c
 }
 
-func newSetErrorCodeCmd() *cobra.Command {
+func newSetErrorCodeCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		processVariables common.ProcessVariables
+		completion engine.JobCompletion
 
 		cmd engine.CompleteJobCmd
 
@@ -443,13 +427,11 @@ func newSetErrorCodeCmd() *cobra.Command {
 	return &c
 }
 
-func newSetEscalationCodeCmd() *cobra.Command {
+func newSetEscalationCodeCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		processVariables common.ProcessVariables
+		completion engine.JobCompletion
 
 		cmd engine.CompleteJobCmd
 
@@ -504,13 +486,11 @@ func newSetEscalationCodeCmd() *cobra.Command {
 	return &c
 }
 
-func newSetMessageCorrelationKeyCmd() *cobra.Command {
+func newSetMessageCorrelationKeyCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		processVariables common.ProcessVariables
+		completion engine.JobCompletion
 
 		cmd engine.CompleteJobCmd
 
@@ -565,13 +545,11 @@ func newSetMessageCorrelationKeyCmd() *cobra.Command {
 	return &c
 }
 
-func newSetSignalNameCmd() *cobra.Command {
+func newSetSignalNameCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		processVariables common.ProcessVariables
+		completion engine.JobCompletion
 
 		cmd engine.CompleteJobCmd
 
@@ -626,14 +604,12 @@ func newSetSignalNameCmd() *cobra.Command {
 	return &c
 }
 
-func newSetTimerCmd() *cobra.Command {
+func newSetTimerCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		processVariables common.ProcessVariables
-		timer            common.Timer
+		completion engine.JobCompletion
+		timer      common.Timer
 
 		cmd engine.CompleteJobCmd
 
@@ -691,14 +667,12 @@ func newSetTimerCmd() *cobra.Command {
 	return &c
 }
 
-func newStartMultiInstanceCmd() *cobra.Command {
+func newStartMultiInstanceCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		multiInstance    engine.MultiInstance
-		processVariables common.ProcessVariables
+		completion    engine.JobCompletion
+		multiInstance engine.MultiInstance
 
 		cmd engine.CompleteJobCmd
 
@@ -755,13 +729,11 @@ func newStartMultiInstanceCmd() *cobra.Command {
 	return &c
 }
 
-func newSubscribeMessageCmd() *cobra.Command {
+func newSubscribeMessageCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		processVariables common.ProcessVariables
+		completion engine.JobCompletion
 
 		cmd engine.CompleteJobCmd
 
@@ -818,13 +790,11 @@ func newSubscribeMessageCmd() *cobra.Command {
 	return &c
 }
 
-func newSubscribeSignalCmd() *cobra.Command {
+func newSubscribeSignalCmd(processVariables common.ProcessVariables, elementVariables common.ElementVariables) *cobra.Command {
 	var (
 		partition common.Partition
 
-		elementVariables common.ElementVariables
-		completion       engine.JobCompletion
-		processVariables common.ProcessVariables
+		completion engine.JobCompletion
 
 		cmd engine.CompleteJobCmd
 
@@ -880,12 +850,12 @@ func newSubscribeSignalCmd() *cobra.Command {
 }
 
 func flagCompleteVariables(cmd *cobra.Command, elementVariables *common.ElementVariables, processVariables *common.ProcessVariables) {
-	cmd.Flags().StringToStringVar(&elementVariables.BpmnElementIdMap, "ev-bpmn-element-id", nil, "Variable to set or delete at element instance scope\nBPMN element ID to determine the variable's scope")
-	cmd.Flags().StringToStringVar(&elementVariables.EncodingMap, "ev-encoding", nil, "Variable to set or delete at element instance scope\nEncoding of the value - e.g. `json`")
-	cmd.Flags().StringToStringVar(&elementVariables.EncryptedMap, "ev-encrypted", nil, "Variable to set or delete at element instance scope\nDetermines if a value is encrypted before it is stored")
-	cmd.Flags().StringToStringVar(&elementVariables.ValueMap, "ev", nil, "Variable to set or delete at element instance scope\nData value, encoded as a string")
+	cmd.Flags().Var(&elementVariables.ValueMap, "ev", "Variable to set or delete at element instance scope\nValue, encoded as a string")
+	cmd.Flags().Var(&elementVariables.BpmnElementIdMap, "ev-bpmn-element-id", "BPMN element ID to determine a variable's scope")
+	cmd.Flags().Var(&elementVariables.EncodingMap, "ev-encoding", "Value encoding - e.g. json")
+	cmd.Flags().Var(&elementVariables.EncryptedMap, "ev-encrypted", "Determines if a value is encrypted before it is stored")
 
-	cmd.Flags().StringToStringVar(&processVariables.EncodingMap, "pv-encoding", nil, "Variable to set or delete at process instance scope\nEncoding of the value - e.g. `json`")
-	cmd.Flags().StringToStringVar(&processVariables.EncryptedMap, "pv-encrypted", nil, "Variable to set or delete at process instance scope\nDetermines if a value is encrypted before it is stored")
-	cmd.Flags().StringToStringVar(&processVariables.ValueMap, "pv", nil, "Variable to set or delete at process instance scope\nData value, encoded as a string")
+	cmd.Flags().Var(&processVariables.ValueMap, "pv", "Variable to set or delete at process instance scope\nValue, encoded as a string")
+	cmd.Flags().Var(&processVariables.EncodingMap, "pv-encoding", "Value encoding - e.g. json")
+	cmd.Flags().Var(&processVariables.EncryptedMap, "pv-encrypted", "Determines if a value is encrypted before it is stored")
 }
