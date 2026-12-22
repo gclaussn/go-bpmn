@@ -34,7 +34,7 @@ export GO_BPMN_AUTHORIZATION="$(cat example-authorization)"
 After URL and authorization string are set, the CLI can be used:
 
 ```sh
-go-bpmn [command] [flags]
+go-bpmn [OPTIONS] COMMAND
 ```
 
 ## Debugging

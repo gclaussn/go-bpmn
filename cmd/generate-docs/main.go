@@ -24,7 +24,7 @@ type generator struct {
 }
 
 func (g generator) generate(name string) {
-	mdFileName := "./src" + name + ".md"
+	mdFileName := "./src/" + name + ".md"
 	mdFile, err := os.OpenFile(mdFileName, os.O_WRONLY|os.O_TRUNC, 0700)
 	if err != nil {
 		log.Fatalf("failed to open md file %s: %v", mdFileName, err)
@@ -37,6 +37,7 @@ func (g generator) generate(name string) {
 	b.WriteString("description: ")
 	b.WriteString(rootCmd.Short)
 	b.WriteRune('\n')
+	b.WriteString("aside: false\n")
 	b.WriteString("---\n")
 
 	g.generateCommand(b, rootCmd, nil)
@@ -71,12 +72,14 @@ func (g generator) generateCommand(b *bytes.Buffer, cmd *cobra.Command, tree []s
 	rootCmd.SetArgs(append(helpTree, "-h"))
 	rootCmd.SetOut(b)
 
+	b.WriteRune('\n')
 	b.WriteString("```\n")
 
 	if err := rootCmd.Execute(); err != nil {
 		log.Fatalf("failed to execute help for %v: %v", helpTree, err)
 	}
 
+	b.WriteRune('\n')
 	b.WriteString("```\n")
 
 	for _, child := range cmd.Commands() {
