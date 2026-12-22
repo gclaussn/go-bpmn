@@ -2,6 +2,7 @@ package common
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -50,6 +51,43 @@ func (v Partition) Type() string {
 	return "partition"
 }
 
+// TagMap is a flag value for a mapping between tag name and value.
+type TagMap map[string]string
+
+func (v TagMap) Set(s string) error {
+	split := strings.SplitN(s, "=", 2)
+	if len(split) == 2 {
+		v[split[0]] = split[1]
+	} else {
+		v[split[0]] = ""
+	}
+	return nil
+}
+
+func (v TagMap) String() string {
+	return "" // no default in usage
+}
+
+func (v TagMap) Tags() []engine.Tag {
+	tags := make([]engine.Tag, 0, len(v))
+	for name, value := range v {
+		tags = append(tags, engine.Tag{
+			Name:  name,
+			Value: value,
+		})
+	}
+
+	slices.SortFunc(tags, func(a engine.Tag, b engine.Tag) int {
+		return strings.Compare(a.Name, b.Name)
+	})
+
+	return tags
+}
+
+func (v TagMap) Type() string {
+	return "name=value"
+}
+
 // Time is a flag value for a RFC 3339 formatted timestamp.
 type Time time.Time
 
@@ -75,7 +113,7 @@ func (v Time) Type() string {
 	return "time"
 }
 
-// VariableBpmnElementIdMap is a flag value for a mapping between variable names and BPMN element IDs.
+// VariableBpmnElementIdMap is a flag value for a mapping between variable name and BPMN element ID.
 type VariableBpmnElementIdMap map[string]string
 
 func (v VariableBpmnElementIdMap) Set(s string) error {
@@ -96,7 +134,7 @@ func (v VariableBpmnElementIdMap) Type() string {
 	return "name=bpmnElementId"
 }
 
-// VariableEncodingMap is a flag value for a mapping between variable names and encodings.
+// VariableEncodingMap is a flag value for a mapping between variable name and encoding.
 type VariableEncodingMap map[string]string
 
 func (v VariableEncodingMap) Set(s string) error {
@@ -117,7 +155,7 @@ func (v VariableEncodingMap) Type() string {
 	return "name=encoding"
 }
 
-// VariableEncryptedMap is a flag value for a mapping between variable names and encrypted flags.
+// VariableEncryptedMap is a flag value for a mapping between variable name and encrypted flag.
 type VariableEncryptedMap map[string]string
 
 func (v VariableEncryptedMap) Set(s string) error {
@@ -138,7 +176,7 @@ func (v VariableEncryptedMap) Type() string {
 	return "name=encrypted"
 }
 
-// VariableValueMap is a flag value for a mapping between variable names and values.
+// VariableValueMap is a flag value for a mapping between variable name and value.
 type VariableValueMap map[string]string
 
 func (v VariableValueMap) Set(s string) error {

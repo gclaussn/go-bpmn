@@ -39,7 +39,7 @@ func newUpdateCmd() *cobra.Command {
 
 		elementVariables = common.NewElementVariables()
 		processVariables = common.NewProcessVariables()
-		tagMap           map[string]string
+		tagMap           = make(common.TagMap)
 
 		cmd engine.UpdateUserTaskCmd
 
@@ -66,7 +66,7 @@ func newUpdateCmd() *cobra.Command {
 			cmd.Partition = engine.Partition(partition)
 			cmd.ElementVariables = elementVariables
 			cmd.ProcessVariables = processVariables
-			cmd.Tags = common.Tags(tagMap)
+			cmd.Tags = tagMap.Tags()
 			cmd.WorkerId = workerId
 
 			userTask, err := e.UpdateUserTask(context.Background(), cmd)
@@ -93,7 +93,7 @@ func newUpdateCmd() *cobra.Command {
 	c.Flags().Var(&processVariables.ValueMap, "pv", "Variable to set or delete at process instance scope\nValue, encoded as a string")
 	c.Flags().Var(&processVariables.EncodingMap, "pv-encoding", "Value encoding - e.g. json")
 	c.Flags().Var(&processVariables.EncryptedMap, "pv-encrypted", "Determines if a value is encrypted before it is stored")
-	c.Flags().StringToStringVarP(&tagMap, "tag", "t", nil, "Tags - for a tag deletion, no value must be provided")
+	c.Flags().VarP(&tagMap, "tag", "t", "Tags - for a tag deletion, no value must be provided")
 
 	formatter.Flag(&c)
 
@@ -107,7 +107,7 @@ func newUpdateCmd() *cobra.Command {
 func newQueryCmd() *cobra.Command {
 	var (
 		partition common.Partition
-		tagMap    map[string]string
+		tagMap    = make(common.TagMap)
 
 		criteria engine.UserTaskCriteria
 		options  engine.QueryOptions
@@ -121,7 +121,7 @@ func newQueryCmd() *cobra.Command {
 		Annotations: common.AnnotationEngineMap,
 		RunE: func(c *cobra.Command, _ []string) error {
 			criteria.Partition = engine.Partition(partition)
-			criteria.Tags = common.Tags(tagMap)
+			criteria.Tags = tagMap.Tags()
 
 			q := common.GetEngine(c).CreateQuery()
 			q.SetOptions(options)
@@ -172,7 +172,7 @@ func newQueryCmd() *cobra.Command {
 	c.Flags().Int32Var(&criteria.ProcessId, "process-id", 0, "Process filter")
 	c.Flags().Int32Var(&criteria.ProcessInstanceId, "process-instance-id", 0, "Process instance filter")
 
-	c.Flags().StringToStringVarP(&tagMap, "tag", "t", nil, "Tags, a user task must have, to be included")
+	c.Flags().VarP(&tagMap, "tag", "t", "Tags, a user task must have, to be included")
 
 	common.FlagQueryOptions(&c, &options)
 

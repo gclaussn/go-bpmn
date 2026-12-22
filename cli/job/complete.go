@@ -13,7 +13,7 @@ func newCallProcessCmd(processVariables common.ProcessVariables, elementVariable
 		partition common.Partition
 
 		calledProcess          engine.CalledProcess
-		calledProcessTagMap    map[string]string
+		calledProcessTagMap    = make(common.TagMap)
 		calledProcessVariables = common.NewProcessVariables()
 		completion             engine.JobCompletion
 
@@ -42,7 +42,7 @@ func newCallProcessCmd(processVariables common.ProcessVariables, elementVariable
 				return err
 			}
 
-			calledProcess.Tags = common.Tags(calledProcessTagMap)
+			calledProcess.Tags = calledProcessTagMap.Tags()
 			calledProcess.Variables = calledProcessVariables
 
 			completion.CalledProcess = &calledProcess
@@ -69,7 +69,7 @@ func newCallProcessCmd(processVariables common.ProcessVariables, elementVariable
 
 	c.Flags().StringVar(&calledProcess.BpmnProcessId, "bpmn-process-id", "", "BPMN ID of the process to call")
 	c.Flags().StringVar(&calledProcess.CorrelationKey, "correlation-key", "", "Optional key, used to correlate the child process instance with a business entity")
-	c.Flags().StringToStringVar(&calledProcessTagMap, "tag", nil, "Tags to apply to the child process instance")
+	c.Flags().VarP(&calledProcessTagMap, "tag", "t", "Tags to apply to the child process instance")
 	c.Flags().Var(&calledProcessVariables.ValueMap, "variable", "Variables to set at child process instance scope\nValue, encoded as a string")
 	c.Flags().Var(&calledProcessVariables.EncodingMap, "variable-encoding", "Value encoding - e.g. json")
 	c.Flags().Var(&calledProcessVariables.EncryptedMap, "variable-encrypted", "Determines if a value is encrypted before it is stored")

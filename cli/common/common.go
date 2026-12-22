@@ -65,22 +65,6 @@ func SetEngineAndWorkerId(ctx context.Context, e engine.Engine, workerId string)
 	return context.WithValue(context.WithValue(ctx, engineKey{}, e), workerIdKey{}, workerId)
 }
 
-func Tags(tagMap map[string]string) []engine.Tag {
-	tags := make([]engine.Tag, 0, len(tagMap))
-	for name, value := range tagMap {
-		tags = append(tags, engine.Tag{
-			Name:  name,
-			Value: value,
-		})
-	}
-
-	slices.SortFunc(tags, func(a engine.Tag, b engine.Tag) int {
-		return strings.Compare(a.Name, b.Name)
-	})
-
-	return tags
-}
-
 type ElementVariables struct {
 	BpmnElementIdMap VariableBpmnElementIdMap
 	EncodingMap      VariableEncodingMap

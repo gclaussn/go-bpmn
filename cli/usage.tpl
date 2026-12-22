@@ -40,4 +40,4 @@ Environment Variables:
 {{- if .HasSubCommands }}
 
 Run '{{.CommandPath}} COMMAND --help' for more information on a command.
-{{end -}}
+{{- end -}}

@@ -8,10 +8,11 @@ import (
 	"github.com/gclaussn/go-bpmn/cli/common"
 	"github.com/gclaussn/go-bpmn/engine"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestUpdate(t *testing.T) {
-	assert := assert.New(t)
+	assert, require := assert.New(t), require.New(t)
 
 	e := &testEngine{}
 
@@ -29,7 +30,9 @@ func TestUpdate(t *testing.T) {
 		"--error-code", "test-error",
 		"--escalation-code", "test-escalation",
 		"-t", "a=b",
+		"-t", "c=",
 		"--tag", "x=y",
+		"--tag", "z",
 
 		// element variables
 		"--ev", `x={"value": "a"}`,
@@ -58,14 +61,18 @@ func TestUpdate(t *testing.T) {
 	assert.True(cmd.IsCompleted)
 	assert.Equal("test-error", cmd.ErrorCode)
 	assert.Equal("test-escalation", cmd.EscalationCode)
-	assert.Len(cmd.Tags, 2)
+	require.Len(cmd.Tags, 4)
 	assert.Equal("a", cmd.Tags[0].Name)
 	assert.Equal("b", cmd.Tags[0].Value)
-	assert.Equal("x", cmd.Tags[1].Name)
-	assert.Equal("y", cmd.Tags[1].Value)
+	assert.Equal("c", cmd.Tags[1].Name)
+	assert.Empty(cmd.Tags[1].Value)
+	assert.Equal("x", cmd.Tags[2].Name)
+	assert.Equal("y", cmd.Tags[2].Value)
+	assert.Equal("z", cmd.Tags[3].Name)
+	assert.Empty(cmd.Tags[3].Value)
 	assert.Equal("test-worker", cmd.WorkerId)
 
-	assert.Len(cmd.ElementVariables, 2)
+	require.Len(cmd.ElementVariables, 2)
 
 	assert.Equal("x", cmd.ElementVariables[0].Name)
 	assert.Empty(cmd.ElementVariables[0].BpmnElementId)
@@ -79,7 +86,7 @@ func TestUpdate(t *testing.T) {
 	assert.False(cmd.ElementVariables[1].Data.IsEncrypted)
 	assert.Equal("1", cmd.ElementVariables[1].Data.Value)
 
-	assert.Len(cmd.ProcessVariables, 2)
+	require.Len(cmd.ProcessVariables, 2)
 
 	assert.Equal("x", cmd.ProcessVariables[0].Name)
 	assert.Equal("json", cmd.ProcessVariables[0].Data.Encoding)
