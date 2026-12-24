@@ -48,8 +48,12 @@ npm run preview
 
 ## Release
 
-- Update `GO_BPMN_VERSION` in [publish.yml](.github/workflows/publish.yml)
-- Update `github.com/gclaussn/go-bpmn` version in [go.mod](go.mod)
+- [publish.yml](.github/workflows/publish.yml)
+  - Update `GO_VERSION`
+  - Update `GO_BPMN_VERSION`
+- [go.mod](go.mod)
+  - Update go version 
+  - Update `github.com/gclaussn/go-bpmn` version
 - Run `go mod download`
 - Run `go mod tidy`
 - Update `go-bpmn-docs` version in [package.json](package.json) and [package-lock.json](package-lock.json)
