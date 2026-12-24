@@ -9,7 +9,7 @@ To use the `go-bpmn` command-line interface, the URL of a process engine HTTP AP
 The configuration (environment variable `GO_BPMN_HTTP_BIND_ADDRESS`) of a process engine daemon defines the URL's host and port.
 The default bind address is `127.0.0.1:8080`.
 
-An API key must be created, using the daemon's CLI:
+An API key must be created, using the daemon's CLI - see <a href="go-bpmn-pgd.html" target="_blank">reference</a>:
 
 ```sh
 go-bpmn-pgd api-key create --secret-id example > example-authorization
@@ -24,7 +24,8 @@ The result of the command is an authorization string - a **secret** that is prin
 ## Configuration
 
 The URL can be provided as environment or as global CLI option `--url`.
-Whereas the authorization string must be configured per an environment variable.
+Whereas the authorization string must be configured per an environment variable -
+see <a href="go-bpmn.html" target="_blank">reference</a>.
 
 ```sh
 export GO_BPMN_URL="http://127.0.0.1:8080"
@@ -34,7 +35,7 @@ export GO_BPMN_AUTHORIZATION="$(cat example-authorization)"
 After URL and authorization string are set, the CLI can be used:
 
 ```sh
-go-bpmn [OPTIONS] COMMAND
+go-bpmn
 ```
 
 ## Debugging

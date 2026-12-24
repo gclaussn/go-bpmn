@@ -28,13 +28,7 @@ extract-darwin-arm64
 
 ```sh
 chmod +x ./go-bpmn
-```
-
-```sh
 sudo mv ./go-bpmn /usr/local/bin/go-bpmn
-```
-
-```sh
 sudo chown root:wheel /usr/local/bin/go-bpmn
 ```
 
@@ -42,13 +36,7 @@ sudo chown root:wheel /usr/local/bin/go-bpmn
 
 ```sh
 chmod +x ./go-bpmn-pgd
-```
-
-```sh
 sudo mv ./go-bpmn-pgd /usr/local/bin/go-bpmn-pgd
-```
-
-```sh
 sudo chown root:wheel /usr/local/bin/go-bpmn-pgd
 ```
 
