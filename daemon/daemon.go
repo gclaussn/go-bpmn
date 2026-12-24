@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	_ "embed"
 	"fmt"
 	"slices"
 	"strings"
@@ -8,6 +9,9 @@ import (
 	"github.com/gclaussn/go-bpmn/engine"
 	"github.com/spf13/cobra"
 )
+
+//go:embed usage.tpl
+var UsageTemplate string
 
 const (
 	AnnotationConf      = "conf"      // annotates commands that require a configuration

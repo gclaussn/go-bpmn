@@ -3,25 +3,21 @@ go-bpmn-memd is a daemon, running an in-memory process engine that is accessible
 
 # Run mem engine daemon
 
-Usage:
+Usage:  go-bpmn-memd [OPTIONS] COMMAND
 
-	go-bpmn-memd [flags]
-	go-bpmn-memd [command]
-
-Available Commands:
+Commands:
 
 	create-encryption-key Create a new encryption key - used for GO_BPMN_ENCRYPTION_KEYS
 	list-conf             List configuration
 	list-conf-opts        List configuration options
 	version               Show version
 
-Flags:
+Global Options:
 
 	-e, --env strings        set environment variable
 	    --env-file strings   read in a file of environment variables
-	-h, --help               help for go-bpmn-memd
 
-Use "go-bpmn-memd [command] --help" for more information about a command.
+Run 'go-bpmn-memd COMMAND --help' for more information on a command.
 */
 package main
 

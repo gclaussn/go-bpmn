@@ -16,12 +16,12 @@ Commands:
   {{- end}}
 {{- end}}
 
-{{- if and .LocalFlags.FlagUsages (ne .CommandPath "go-bpmn")}}
+{{- if and .LocalFlags.FlagUsages (ne .CommandPath .Root.CommandPath)}}
 Options:
 {{.LocalFlags.FlagUsages | trimTrailingWhitespaces}}
 {{- end}}
 
-{{- if eq .CommandPath "go-bpmn"}}
+{{- if eq .CommandPath .Root.CommandPath}}
 
 Global Options:
 {{.LocalFlags.FlagUsages | trimTrailingWhitespaces}}
