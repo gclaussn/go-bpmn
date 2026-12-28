@@ -35,7 +35,7 @@ func NewCmd() *cobra.Command {
 
 func newSendCmd() *cobra.Command {
 	var (
-		variables common.ProcessVariables
+		variables = common.NewProcessVariables()
 
 		cmd engine.SendSignalCmd
 
@@ -67,9 +67,9 @@ func newSendCmd() *cobra.Command {
 	}
 
 	c.Flags().StringVar(&cmd.Name, "name", "", "Signal name")
-	c.Flags().StringToStringVar(&variables.EncodingMap, "variable-encoding", nil, "Variable to set or delete at process instance scope\nEncoding of the value - e.g. `json`")
-	c.Flags().StringToStringVar(&variables.EncryptedMap, "variable-encrypted", nil, "Variable to set or delete at process instance scope\nDetermines if a value is encrypted before it is stored")
-	c.Flags().StringToStringVar(&variables.ValueMap, "variable", nil, "Variable to set or delete at process instance scope\nData value, encoded as a string")
+	c.Flags().Var(&variables.ValueMap, "variable", "Variable to set or delete at process instance scope\nValue, encoded as a string")
+	c.Flags().Var(&variables.EncodingMap, "variable-encoding", "Value encoding - e.g. json")
+	c.Flags().Var(&variables.EncryptedMap, "variable-encrypted", "Determines if a value is encrypted before it is stored")
 
 	formatter.Flag(&c)
 
