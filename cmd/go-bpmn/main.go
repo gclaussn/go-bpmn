@@ -1,18 +1,14 @@
 /*
-go-bpmn is a CLI for interacting with a process engine via HTTP.
+go-bpmn is a command-line client for go-bpmn HTTP servers.
 
-Usage:
+Usage:  go-bpmn [OPTIONS] COMMAND
 
-	go-bpmn [flags]
-	go-bpmn [command]
+Commands:
 
-Available Commands:
-
-	completion       Generate the autocompletion script for the specified shell
 	element          Query elements
 	element-instance Manage and query element instances
-	help             Help about any command
 	incident         Resolve and query incidents
+	info             Gets information about an engine
 	job              Manage and query jobs
 	message          Send messages, query messages and subscriptions
 	process          Manage and query processes
@@ -24,15 +20,25 @@ Available Commands:
 	variable         Query variables
 	version          Show version
 
-Flags:
+Global Options:
 
-	    --debug              Log HTTP requests and responses
-	-h, --help               help for go-bpmn
-	    --timeout duration   Time limit for requests made by the HTTP client (default 40s)
-	    --url string         HTTP server URL
-	    --worker-id string   Worker ID (default "go-bpmn")
+	--debug              Log HTTP requests and responses
+	--timeout duration   Time limit for requests made by the HTTP client (default 40s)
+	--url string         HTTP server URL
+	--worker-id string   Worker ID (default "go-bpmn")
 
-Use "go-bpmn [command] --help" for more information about a command.
+Environment Variables:
+
+	GO_BPMN_URL             URL of a process engine - e.g. http://localhost:8080
+	GO_BPMN_AUTHORIZATION   Authorization string of an API key
+	GO_BPMN_WORKER_ID       Worker ID (default "go-bpmn")
+	GO_BPMN_TIMEOUT         Time limit for requests made by the HTTP client (default 40s)
+	GO_BPMN_DEBUG           Log HTTP requests and responses
+
+	GO_BPMN_HTTP_BASIC_AUTH_USERNAME   Username of an in-memory engine's basic authentication
+	GO_BPMN_HTTP_BASIC_AUTH_PASSWORD   Password of an in-memory engine's basic authentication
+
+Run 'go-bpmn COMMAND --help' for more information on a command.
 */
 package main
 
