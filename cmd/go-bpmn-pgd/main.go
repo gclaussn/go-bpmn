@@ -3,12 +3,9 @@ go-bpmn-pgd is a daemon, running a PostgreSQL based process engine that is acces
 
 # Run pg engine daemon
 
-Usage:
+Usage:  go-bpmn-pgd [OPTIONS] COMMAND
 
-	go-bpmn-pgd [flags]
-	go-bpmn-pgd [command]
-
-Available Commands:
+Commands:
 
 	api-key               Manage API keys
 	create-encryption-key Create a new encryption key - used for GO_BPMN_ENCRYPTION_KEYS
@@ -16,13 +13,12 @@ Available Commands:
 	list-conf-opts        List configuration options
 	version               Show version
 
-Flags:
+Global Options:
 
 	-e, --env strings        set environment variable
 	    --env-file strings   read in a file of environment variables
-	-h, --help               help for go-bpmn-pgd
 
-Use "go-bpmn-pgd [command] --help" for more information about a command.
+Run 'go-bpmn-pgd COMMAND --help' for more information on a command.
 */
 package main
 

@@ -26,55 +26,7 @@ func New(version string) *Daemon {
 		serverOptions: server.NewOptions(),
 	}
 
-	rootCmd := newRootCmd(d)
-
-	var (
-		envFiles  []string
-		envValues []string
-	)
-
-	rootCmd.PersistentFlags().StringSliceVar(&envFiles, "env-file", nil, "read in a file of environment variables")
-	rootCmd.PersistentFlags().StringSliceVarP(&envValues, "env", "e", nil, "set environment variable")
-
-	rootCmd.MarkFlagFilename("env-file")
-
-	rootCmd.PersistentPreRunE = func(c *cobra.Command, _ []string) error {
-		if _, ok := c.Annotations[daemon.AnnotationConf]; !ok {
-			return nil
-		}
-
-		c.SilenceUsage = true
-
-		conf := d.Conf
-
-		conf.SetDefaults(d.engineOptions, d.serverOptions)
-
-		base := conf.Base
-
-		base.Env.SetEnvironment(os.Environ())
-
-		for _, file := range envFiles {
-			if err := base.Env.SetFile(file); err != nil {
-				return fmt.Errorf("--env-file %s: %v", file, err)
-			}
-		}
-
-		for _, value := range envValues {
-			if err := base.Env.Set(value); err != nil {
-				return fmt.Errorf("--env %s: %v", value, err)
-			}
-		}
-
-		conf.GetOptions(&d.engineOptions, &d.serverOptions)
-
-		if _, ok := c.Annotations[daemon.AnnotationValidConf]; !ok {
-			return nil
-		}
-
-		return base.PrintErrors(c)
-	}
-
-	d.rootCmd = rootCmd
+	d.rootCmd = newRootCmd(d)
 
 	return d
 }
@@ -122,10 +74,50 @@ func (d *Daemon) ServerOptions() *server.Options {
 }
 
 func newRootCmd(d *Daemon) *cobra.Command {
+	var (
+		envFiles  []string
+		envValues []string
+	)
+
 	c := cobra.Command{
 		Use:         "go-bpmn-memd",
 		Short:       "Run mem engine daemon",
 		Annotations: map[string]string{daemon.AnnotationConf: "", daemon.AnnotationValidConf: ""},
+		PersistentPreRunE: func(c *cobra.Command, _ []string) error {
+			if _, ok := c.Annotations[daemon.AnnotationConf]; !ok {
+				return nil
+			}
+
+			c.SilenceUsage = true
+
+			conf := d.Conf
+
+			conf.SetDefaults(d.engineOptions, d.serverOptions)
+
+			base := conf.Base
+
+			base.Env.SetEnvironment(os.Environ())
+
+			for _, file := range envFiles {
+				if err := base.Env.SetFile(file); err != nil {
+					return fmt.Errorf("--env-file %s: %v", file, err)
+				}
+			}
+
+			for _, value := range envValues {
+				if err := base.Env.Set(value); err != nil {
+					return fmt.Errorf("--env %s: %v", value, err)
+				}
+			}
+
+			conf.GetOptions(&d.engineOptions, &d.serverOptions)
+
+			if _, ok := c.Annotations[daemon.AnnotationValidConf]; !ok {
+				return nil
+			}
+
+			return base.PrintErrors(c)
+		},
 		RunE: func(c *cobra.Command, _ []string) error {
 			log.SetOutput(os.Stdout)
 
@@ -158,10 +150,17 @@ func newRootCmd(d *Daemon) *cobra.Command {
 		},
 	}
 
+	c.PersistentFlags().StringSliceVar(&envFiles, "env-file", nil, "read in a file of environment variables")
+	c.PersistentFlags().StringSliceVarP(&envValues, "env", "e", nil, "set environment variable")
+
+	c.MarkFlagFilename("env-file")
+
 	c.AddCommand(daemon.NewCreateEncryptionKeyCmd())
 	c.AddCommand(daemon.NewListConfCmd(d.Conf.Base))
 	c.AddCommand(daemon.NewListConfOptsCmd(d.Conf.Base))
 	c.AddCommand(daemon.NewVersionCmd(d.version))
+
+	c.SetUsageTemplate(daemon.UsageTemplate)
 
 	c.SetHelpCommand(&cobra.Command{
 		Use:    "no-help",
@@ -169,6 +168,9 @@ func newRootCmd(d *Daemon) *cobra.Command {
 	})
 
 	c.CompletionOptions.HiddenDefaultCmd = true
+
+	c.PersistentFlags().BoolP("help", "h", false, "")
+	c.PersistentFlags().Lookup("help").Hidden = true
 
 	return &c
 }
