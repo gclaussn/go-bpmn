@@ -8,8 +8,8 @@ docker run --rm -d -p 5432:5432 \
 -e POSTGRES_USER=postgres \
 -e POSTGRES_PASSWORD=postgres \
 -e POSTGRES_DB=test \
---mount type=tmpfs,destination=/var/lib/postgresql/data \
-postgres:15.2-alpine
+--mount type=tmpfs,destination=/var/lib/postgresql \
+postgres:18.7-alpine3.25
 
 # set database URL for testing
 export GO_BPMN_TEST_DATABASE_URL="postgres://postgres:postgres@localhost:5432/test"

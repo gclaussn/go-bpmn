@@ -14,7 +14,7 @@
 
 ## Installation
 
-requires Go 1.26+
+requires Go 1.27+
 
 ```sh
 # process engine daemon
