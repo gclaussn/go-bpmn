@@ -3,6 +3,10 @@ description: What is go-bpmn?
 outline: deep
 ---
 
+<script setup>
+import Image from './components/Image.vue'
+</script>
+
 # Introduction
 
 go-bpmn is a process engine for executing and automating processes, modeled using the [Business Process Model and Notation](https://www.omg.org/spec/BPMN/2.0/) (BPMN 2.0) standard.
@@ -32,3 +36,42 @@ It is well understood and known for its reliability, performance and good docume
 The process engine stores processes, execution state and data in a PostgreSQL database.
 It makes use of choosen SQL features and concepts like table partitioning, row-level locking, skip locking, conflict actions or information duplication.
 This ensures that information can be looked up efficiently, joins are avoided, and concurrent execution is guaranteed.
+
+## Architecture
+
+go-bpmn consists of
+
+- Process engine
+- Persistence layer (PostgreSQL or in-memory for testing) to store processes, execution state and data
+- Worker SDK to implement and automate processes
+- Client to interact with an engine via HTTP
+- Server, providing an engine's API via HTTP
+- Daemon to run a process engine and server as a background process
+
+### Go Embedded engine
+
+In this scenario, a process engine is embedded in a Go application.
+The application is responsible for configuration, instantiation and shutdown of the engine.
+
+To interact with the process engine, the application calls the engine's Go API.
+For process automation, the worker SDK can be utilized.
+
+<Image src="go-embedded-engine.png" alt="Go embedded engine" />
+
+### Go Remote engine
+
+In this scenario, a process engine is integrated in a Go application via HTTP.
+A HTTP client is needed to communicate with a remote engine, running in a daemon.
+The application is responsible for configuration, instantiation and shutdown of the HTTP client.
+
+To interact with the process engine, the application calls the engine's Go API, using the HTTP client.
+For process automation, the worker SDK can be utilized.
+
+<Image src="go-remote-engine.png" alt="Go remote engine" />
+
+### Remote engine
+
+In this scenario, a process engine is integrated in any application via HTTP.
+The HTTP client can be generated using the [OpenAPI specification](api-documentation#http-api).
+
+<Image src="remote-engine.png" alt="remote engine" />

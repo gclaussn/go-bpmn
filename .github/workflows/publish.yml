@@ -4,8 +4,8 @@ on:
     branches:
       - "gh-page"
 env:
-  GO_BPMN_VERSION: v0.5.0
-  GO_VERSION: 1.26.3
+  GO_BPMN_VERSION: v0.6.0
+  GO_VERSION: 1.27.5
 jobs:
   build:
     runs-on: ubuntu-26.04

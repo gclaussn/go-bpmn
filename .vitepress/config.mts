@@ -80,14 +80,13 @@ function sidebar(): DefaultTheme.SidebarItem[] {
         { text: 'Introduction', link: 'introduction' },
         {
           text: 'Installation',
-          link: 'all',
-          base: 'installation-',
+          link: 'installation/',
           collapsed: true,
           items: [
-            { text: 'darwin-arm64', link: 'darwin-arm64' },
-            { text: 'linux-amd64', link: 'linux-amd64' },
-            { text: 'linux-arm64', link: 'linux-arm64' },
-            { text: 'windows-amd64', link: 'windows-amd64' },
+            { text: 'darwin-arm64', link: 'installation/darwin-arm64' },
+            { text: 'linux-amd64', link: 'installation/linux-amd64' },
+            { text: 'linux-arm64', link: 'installation/linux-arm64' },
+            { text: 'windows-amd64', link: 'installation/windows-amd64' },
           ]
         },
         { text: 'Run a process engine', link: 'run-process-engine' },

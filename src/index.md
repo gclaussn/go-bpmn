@@ -19,7 +19,7 @@ hero:
 features:
   - title: Installation
     details: Read the installation guide.
-    link: /installation-all/
+    link: /installation/
   - title: Explore the API
     details: see OpenAPI documentation as HTML version
     link: https://gclaussn.github.io/go-bpmn/openapi.html

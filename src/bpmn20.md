@@ -118,11 +118,11 @@ A task is a unit of work. Tasks can be manual, assisted by a system or applicati
   <Grid sm="4" md="2">
     <BpmnTask>
       <g>
-        <rect width="100" height="80" rx="10" ry="10" style="stroke-linecap: round; stroke-linejoin: round; stroke: rgb(34, 36, 42); stroke-width: 2px; fill: white; fill-opacity: 0.95;"></rect>
-        <text lineHeight="1.2" style="font-family: Arial, sans-serif; font-size: 12px; font-weight: normal; fill: rgb(34, 36, 42);">
+        <rect width="100" height="80" rx="10" ry="10" style="stroke-linecap: round; stroke-linejoin: round; stroke: green; stroke-width: 2px; fill: white; fill-opacity: 0.95;"></rect>
+        <text lineHeight="1.2" style="font-family: Arial, sans-serif; font-size: 12px; font-weight: normal; fill: green;">
           <tspan x="13.927734375" y="43.599999999999994">Receive Task</tspan>
         </text>
-        <path d="m 6.3,5.6000000000000005 l 0,12.6 l 18.900000000000002,0 l 0,-12.6 z l 9.450000000000001,5.4 l 9.450000000000001,-5.4" style="fill: white; stroke-linecap: round; stroke-linejoin: round; stroke: rgb(34, 36, 42); stroke-width: 1px;"></path>
+        <path d="m 6.3,5.6000000000000005 l 0,12.6 l 18.900000000000002,0 l 0,-12.6 z l 9.450000000000001,5.4 l 9.450000000000001,-5.4" style="fill: white; stroke-linecap: round; stroke-linejoin: round; stroke: green; stroke-width: 1px;"></path>
       </g>
     </BpmnTask>
   </Grid>
@@ -607,24 +607,24 @@ Markers are used to add behavior (e.g. multi-instance characteristics) to [sub-p
   <Grid sm="4" md="2">
     <BpmnTask>
       <g>
-        <rect x="0" y="0" width="100" height="80" rx="10" ry="10" style="stroke-linecap: round; stroke-linejoin: round; stroke: rgb(34, 36, 42); stroke-width: 2px; fill: white; fill-opacity: 0.95;"></rect>
-        <text lineHeight="1.2" style="font-family: Arial, sans-serif; font-size: 12px; font-weight: normal; fill: rgb(34, 36, 42);">
+        <rect x="0" y="0" width="100" height="80" rx="10" ry="10" style="stroke-linecap: round; stroke-linejoin: round; stroke: green; stroke-width: 2px; fill: white; fill-opacity: 0.95;"></rect>
+        <text lineHeight="1.2" style="font-family: Arial, sans-serif; font-size: 12px; font-weight: normal; fill: green;">
           <tspan x="29.990234375" y="36.4">Parallel</tspan>
           <tspan x="12.986328125" y="50.8">multi-instance</tspan>
         </text>
-        <path data-marker="parallel" d="m44,60 m 3,2 l 0,10 m 3,-10 l 0,10 m 3,-10 l 0,10" style="fill: white; stroke-linecap: round; stroke-linejoin: round; stroke: rgb(34, 36, 42); stroke-width: 2px;"></path>
+        <path data-marker="parallel" d="m44,60 m 3,2 l 0,10 m 3,-10 l 0,10 m 3,-10 l 0,10" style="fill: white; stroke-linecap: round; stroke-linejoin: round; stroke: green; stroke-width: 2px;"></path>
       </g>
     </BpmnTask>
   </Grid>
   <Grid sm="4" md="2">
     <BpmnTask>
       <g>
-        <rect x="0" y="0" width="100" height="80" rx="10" ry="10" style="stroke-linecap: round; stroke-linejoin: round; stroke: rgb(34, 36, 42); stroke-width: 2px; fill: white; fill-opacity: 0.95;"></rect>
-        <text lineHeight="1.2" style="font-family: Arial, sans-serif; font-size: 12px; font-weight: normal; fill: rgb(34, 36, 42);">
+        <rect x="0" y="0" width="100" height="80" rx="10" ry="10" style="stroke-linecap: round; stroke-linejoin: round; stroke: green; stroke-width: 2px; fill: white; fill-opacity: 0.95;"></rect>
+        <text lineHeight="1.2" style="font-family: Arial, sans-serif; font-size: 12px; font-weight: normal; fill: green;">
           <tspan x="21.6435546875" y="36.4">Sequential</tspan>
           <tspan x="12.986328125" y="50.8">multi-instance</tspan>
         </text>
-        <path data-marker="sequential" d="m45,61 m 0,3 l 10,0 m -10,3 l 10,0 m -10,3 l 10,0" style="fill: white; stroke-linecap: round; stroke-linejoin: round; stroke: rgb(34, 36, 42); stroke-width: 2px;"></path>
+        <path data-marker="sequential" d="m45,61 m 0,3 l 10,0 m -10,3 l 10,0 m -10,3 l 10,0" style="fill: white; stroke-linecap: round; stroke-linejoin: round; stroke: green; stroke-width: 2px;"></path>
       </g>
     </BpmnTask>
   </Grid>

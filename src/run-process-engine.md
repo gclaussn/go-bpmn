@@ -4,18 +4,18 @@ description: How to run a process engine?
 
 # Run a process engine
 
-For running a process engine, only a connection to a PostgreSQL database is required. To configure a database connection, the environment variable `GO_BPMN_PG_DATABASE_URL` must be set - an example:
+When running a process engine, only a PostgreSQL database connection is required. To configure a database connection, environment variable `GO_BPMN_PG_DATABASE_URL` must be set - an example:
 
 ```sh
 export GO_BPMN_PG_DATABASE_URL="postgres://username:password@127.0.0.1:5432/database?search_path=schema"
 ```
 
-Connection string examples and connection pool variables can be found in the [pgxpool](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool@v5.9.2#ParseConfig) Go package documentation.
+Connection string examples and connection pool variables can be found in the [pgxpool](https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool@v5.14.1#ParseConfig) Go package documentation.
 
 After a PostgreSQL database connection is configured, the daemon can be started:
 
 ```sh
-go-bpmn-pgd run
+go-bpmn-pgd
 ```
 
 ## Configuration
@@ -42,9 +42,9 @@ As a starting point, the daemon's default configuration can be used to create an
 :::
 
 ```sh
-go-bpmn-pgd list-conf > go-bpmn-pgd.env
+go-bpmn-pgd list-conf > default-engine.env
 
-# edit go-bpmn-pgd.env
+# edit default-engine.env
 
-go-bpmn-pgd run --env-file go-bpmn-pgd.env
+go-bpmn-pgd run --env-file default-engine.env
 ```

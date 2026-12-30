@@ -6,9 +6,9 @@ const {
   lg,
 } = defineProps({
   isContainer: Boolean,
-  sm: Number,
-  md: Number,
-  lg: Number,
+  sm: String,
+  md: String,
+  lg: String,
 })
 
 const containerClass = isContainer ? 'grid-container' : ''
