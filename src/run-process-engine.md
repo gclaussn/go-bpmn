@@ -22,13 +22,14 @@ go-bpmn-pgd run
 
 A process engine daemon is configured via environment variables and/or environment variable files (so called `env` files).
 
-List all available configuration options:
+Show available configuration options - see <a href="go-bpmn-pgd.html#list-conf-opts" target="_blank">output</a>
 
 ```sh
 go-bpmn-pgd list-conf-opts
 ```
 
-To display the current configuration, considering environment variables and specified environment variable files, run following command:
+Print current configuration, considering environment variables and specified environment variable files -
+see default <a href="go-bpmn-pgd.html#list-conf" target="_blank">output</a>
 
 ```sh
 go-bpmn-pgd list-conf

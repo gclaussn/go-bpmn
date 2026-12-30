@@ -24,6 +24,9 @@ npx --yes @redocly/cli build-docs \
 --output openapi.html \
 openapi.yaml
 
+# generate CLI and daemon documentation
+go run cmd/generate-docs/main.go
+
 # build Github page
 npm run build
 
